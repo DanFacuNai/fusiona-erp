@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual env
+venv/
+.venv/
+env/
+
+# SQLite temporales
+*.db-journal
+*.sqlite-journal
+
+# VSCode
+.vscode/
+
+# Logs
+*.log
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# PyInstaller
+dist/
+build/
+
+# Backup local
+backups/
+
+# Archivos temporales
+temp/
+tmp/
+
+# Cache
+.pytest_cache/
+.mypy_cache/

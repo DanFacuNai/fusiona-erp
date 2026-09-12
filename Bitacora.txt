@@ -1,0 +1,1261 @@
+FUSIONA ERP
+AUDITORÍA DE CONTINUIDAD
+MÓDULO CONFIGURACIÓN
+
+FECHA: 06/09/2026
+
+==================================================
+OBJETIVO
+==================================================
+
+Completar el desacoplamiento definitivo de SettingsView
+respecto de Database.
+
+Arquitectura objetivo:
+
+UI
+↓
+Services
+↓
+Repositories
+↓
+Database
+
+==================================================
+ESTADO ACTUAL
+==================================================
+
+Archivos auditados:
+
+- settings.py
+- diagnostics.py
+- diagnostics_service.py
+- branding_service.py
+- unit_repository.py
+- unit_service.py
+- test_data_service.py
+
+Estado:
+
+🟢 COMPLETADO
+
+==================================================
+TRABAJO COMPLETADO EN ESTA ETAPA
+==================================================
+
+✅ PASO 5 COMPLETADO
+
+save_general_configuration()
+
+audit(...)
+
+reemplazado por
+
+AuditService.log(...)
+
+--------------------------------------------------
+
+✅ PASO 6 COMPLETADO
+
+apply_appearance()
+
+audit(...)
+
+reemplazado por
+
+AuditService.log(...)
+
+--------------------------------------------------
+
+✅ PASO 7 COMPLETADO
+
+Creado:
+
+app/repositories/unit_repository.py
+
+--------------------------------------------------
+
+✅ PASO 8 COMPLETADO
+
+Creado:
+
+app/services/unit_service.py
+
+--------------------------------------------------
+
+✅ PASO 9 COMPLETADO
+
+add_unit()
+
+migrado a:
+
+UnitService.create()
+
+--------------------------------------------------
+
+✅ PASO 10 COMPLETADO
+
+refresh_units()
+
+migrado a:
+
+UnitService.get_all_active()
+
+--------------------------------------------------
+
+✅ PASO 11 COMPLETADO
+
+Creado:
+
+app/services/test_data_service.py
+
+--------------------------------------------------
+
+✅ PASO 12 COMPLETADO
+
+load_test_data()
+
+migrado a:
+
+TestDataService.load()
+
+--------------------------------------------------
+
+✅ PASO 13 COMPLETADO
+
+delete_test_data()
+
+migrado a:
+
+TestDataService.delete()
+
+--------------------------------------------------
+
+✅ MÓDULO DIAGNÓSTICO ACTUALIZADO
+
+Implementado:
+
+- DiagnosticService
+- BrandingService
+- CacheService
+
+Se eliminó uso directo de get_cfg().
+
+--------------------------------------------------
+
+✅ LIMPIEZA DE DEPENDENCIAS
+
+settings.py ya no contiene:
+
+- get_cfg
+- set_cfg
+- audit
+- get_connection
+
+==================================================
+CRITERIO DE CIERRE
+==================================================
+
+Cumplido.
+
+SettingsView quedó alineado con:
+
+UI
+↓
+Services
+↓
+Repositories
+↓
+Database
+
+==================================================
+DICTAMEN ACTUAL
+==================================================
+
+Estado de migración:
+
+🟢 100% COMPLETADO
+
+Bloqueantes:
+
+Ninguno
+
+Riesgo funcional:
+
+BAJO
+
+Riesgo arquitectónico:
+
+BAJO
+
+==================================================
+ETAPA COMPLETADA
+==================================================
+
+FUSIONA 1.0 REBRANDING
+
+Estado:
+
+🟢 CERRADO
+
+==================================================
+TRABAJO COMPLETADO POSTERIOR
+==================================================
+
+✅ BrandingService implementado
+
+✅ branding.py eliminado
+
+✅ LoginView migrado a BrandingService
+
+✅ Application migrado a BrandingService
+
+✅ DiagnosticsView migrado a BrandingService
+
+✅ FirstRunSetupView desacoplado
+
+Creado:
+
+app/services/setup_service.py
+
+--------------------------------------------------
+
+✅ UserRepository ampliado
+
+Nuevos métodos:
+
+- create()
+- save_permissions()
+- count_users()
+
+--------------------------------------------------
+
+✅ SetupService desacoplado
+
+Patrón alcanzado:
+
+FirstRunSetupView
+↓
+SetupService
+↓
+UserRepository
+↓
+Database
+
+--------------------------------------------------
+
+✅ UserService desacoplado
+
+Patrón alcanzado:
+
+LoginView
+↓
+UserService
+↓
+UserRepository
+↓
+Database
+
+==================================================
+ARQUITECTURA CONSOLIDADA
+==================================================
+
+UI
+↓
+Services
+↓
+Repositories
+↓
+Database
+
+Aplicada en:
+
+- LoginView
+- SettingsView
+- DiagnosticsView
+- FirstRunSetupView
+
+==================================================
+DICTAMEN ACTUAL
+==================================================
+
+FUSIONA 1.0 REBRANDING
+
+🟢 COMPLETADO
+
+Estado de liberación:
+
+✅ APTO PARA ALFA INTERNA
+
+Bloqueantes:
+
+Ninguno
+
+==================================================
+PRÓXIMA ETAPA
+==================================================
+
+FUSIONA 1.1 MATERIAS PRIMAS
+
+Objetivo:
+
+Incorporar capacidad industrial.
+
+Primeros componentes:
+
+- RawMaterialRepository
+- RawMaterialService
+- tabla materias_primas
+- compras de materias primas
+- stock de materias primas
+- costos de adquisición
+
+==================================================
+AUDITOR FUSIONA ERP
+REBRANDING CERRADO
+LISTO PARA FUSIONA 1.1
+==================================================
+
+
+==================================================
+AUDITORÍA DE CONTINUIDAD
+H-A009 - DESACOPLAMIENTO ARQUITECTÓNICO
+FECHA: 10/09/2026
+==================================================
+
+OBJETIVO
+==================================================
+
+Completar la migración arquitectónica global:
+
+UI
+↓
+Services
+↓
+Repositories
+↓
+Database
+
+en todos los módulos comerciales de FUSIONA ERP.
+
+==================================================
+MÓDULOS AUDITADOS
+==================================================
+
+✅ accounts.py
+✅ purchase_service.py
+✅ purchase_repository.py
+✅ purchases.py
+✅ diagnostics.py
+✅ diagnostics_service.py
+✅ diagnostics_repository.py
+✅ dashboard.py
+✅ dashboard_service.py
+✅ dashboard_repository.py
+✅ tasks.py
+✅ task_service.py
+✅ task_repository.py
+✅ audit_service.py
+✅ audit_repository.py
+
+==================================================
+TRABAJO COMPLETADO
+==================================================
+
+✅ Compras desacoplado
+
+PurchaseService
+↓
+PurchaseRepository
+↓
+Database
+
+--------------------------------------------------
+
+✅ Métodos duplicados eliminados
+
+Eliminados:
+
+- create_reception()
+- add_reception_detail()
+- update_received_quantity()
+- increase_product_stock()
+- update_reception_total()
+
+--------------------------------------------------
+
+✅ SQL duplicado eliminado
+
+get_remaining_quantity()
+
+delegado a:
+
+get_remaining_quantity_tx()
+
+--------------------------------------------------
+
+✅ Diagnostics desacoplado
+
+DiagnosticsView
+↓
+DiagnosticService
+↓
+DiagnosticRepository
+↓
+Database
+
+--------------------------------------------------
+
+✅ Dashboard desacoplado
+
+DashboardView
+↓
+DashboardService
+↓
+DashboardRepository
+↓
+Database
+
+--------------------------------------------------
+
+✅ Tasks desacoplado
+
+TasksView
+↓
+TaskService
+↓
+TaskRepository
+↓
+Database
+
+--------------------------------------------------
+
+✅ PurchasesView desacoplado
+
+Migrados:
+
+- refresh_provider_summary()
+- open_reception_window()
+- select_history_line()
+
+hacia PurchaseService/PurchaseRepository.
+
+--------------------------------------------------
+
+✅ AuditService ampliado
+
+Nuevos métodos:
+
+- get_recent()
+- get_last()
+
+==================================================
+ESTADO ACTUAL H-A009
+==================================================
+
+Completado:
+
+✅ Accounts
+✅ Compras
+✅ Diagnostics
+✅ Dashboard
+✅ Tasks
+✅ Purchases
+✅ AuditLog (Backend)
+
+Pendiente:
+
+🟡 audit_log.py (verificación final)
+🟡 sales_history.py
+🟡 test_data_service.py
+
+==================================================
+RIESGOS DETECTADOS
+==================================================
+
+R-A001
+
+Cadenas UTF-8 corruptas detectadas:
+
+purchase_repository.py
+
+"RecepciĆ³n"
+
+purchase_service.py
+
+"La orden ya estÃ¡ cancelada."
+
+Impacto:
+BAJO
+
+Prioridad:
+Corregir en próxima iteración.
+
+==================================================
+DICTAMEN
+==================================================
+
+Estado H-A009:
+
+99.5 %
+
+Bloqueantes:
+
+Ninguno
+
+Riesgo funcional:
+
+BAJO
+
+Riesgo arquitectónico:
+
+MUY BAJO
+
+==================================================
+PRÓXIMA SESIÓN
+==================================================
+
+1. Verificar audit_log.py
+2. Migrar sales_history.py
+3. Limpiar test_data_service.py
+4. Ejecutar búsqueda final de get_connection(
+5. Cierre oficial H-A009
+
+==================================================
+AUDITOR FUSIONA ERP
+H-A009 EN ETAPA FINAL
+==================================================
+
+==================================================
+CIERRE OFICIAL H-A009
+FECHA: 10/09/2026
+==================================================
+
+OBJETIVO
+==================================================
+
+Completar la migración arquitectónica global:
+
+UI
+↓
+Services
+↓
+Repositories
+↓
+Database
+
+RESULTADO
+==================================================
+
+✅ Objetivo alcanzado
+
+MÓDULOS CERRADOS
+==================================================
+
+✅ Accounts
+✅ Compras
+✅ Diagnostics
+✅ Dashboard
+✅ Tasks
+✅ Purchases
+✅ AuditLog
+✅ SalesHistory
+✅ TestDataService
+
+VALIDACIONES
+==================================================
+
+✅ Sin SQL embebido en Views auditadas
+✅ Sin SQL embebido en Services auditados
+✅ Sin accesos directos a Database desde UI
+✅ Sin accesos directos a Database desde Services
+
+RIESGO ACTUAL
+==================================================
+
+Riesgo funcional:
+BAJO
+
+Riesgo arquitectónico:
+MUY BAJO
+
+DICTAMEN
+==================================================
+
+Estado H-A009:
+
+✅ 100 % COMPLETADO
+
+Estado de liberación:
+
+✅ APTO PARA ALFA INTERNA
+
+Bloqueantes:
+
+Ninguno
+
+SIGUIENTE ETAPA
+==================================================
+
+FUSIONA 1.1 MATERIAS PRIMAS
+
+Alcance inicial:
+
+1. Crear tabla materias_primas
+2. Crear RawMaterialRepository
+3. Crear RawMaterialService
+4. Crear RawMaterialsView
+5. Gestionar stock de materias primas
+6. Gestionar compras de materias primas
+7. Registrar costos de adquisición
+
+AUDITOR FUSIONA ERP
+==================================================
+H-A009 CERRADO
+FUSIONA 1.1 ABIERTO
+==================================================
+
+==================================================
+CIERRE MP-008
+COMPRAS DE MATERIAS PRIMAS
+FECHA: 11/09/2026
+==================================================
+
+OBJETIVO
+--------------------------------------------------
+Completar el circuito industrial de abastecimiento
+para materias primas.
+
+RESULTADO
+--------------------------------------------------
+✅ Objetivo alcanzado
+
+ARQUITECTURA
+--------------------------------------------------
+
+RawMaterialPurchasesView
+↓
+RawMaterialPurchaseService
+↓
+RawMaterialPurchaseRepository
+↓
+Database
+
+--------------------------------------------------
+TRABAJO COMPLETADO
+--------------------------------------------------
+
+✅ tablas industriales creadas
+
+ordenes_compra_mp
+detalle_orden_compra_mp
+recepciones_mp
+
+--------------------------------------------------
+
+✅ RawMaterialPurchaseRepository
+
+Implementado:
+
+- create_order()
+- add_detail()
+- get_orders()
+- get_order()
+- get_order_details()
+- get_complete_order()
+- receive_order()
+
+--------------------------------------------------
+
+✅ RawMaterialPurchaseService
+
+Implementado:
+
+- create_order()
+- receive_order()
+- get_complete_order()
+
+--------------------------------------------------
+
+✅ Protección doble recepción
+
+Implementado:
+
+- validación de orden existente
+- validación de estado recibido
+
+--------------------------------------------------
+
+✅ RawMaterialPurchasesView
+
+Implementado:
+
+- crear orden
+- agregar líneas
+- guardar orden
+- recepcionar orden
+
+--------------------------------------------------
+
+✅ Validaciones UI
+
+- proveedor obligatorio
+- cantidad válida
+- precio válido
+- líneas obligatorias
+- limpieza automática
+- selección automática
+
+--------------------------------------------------
+
+✅ Integración stock industrial
+
+Recepción MP
+
+↓
+
+RawMaterialService.increase_stock()
+
+↓
+
+Movimiento Kardex
+
+↓
+
+Costo Último
+
+↓
+
+Costo Promedio
+
+--------------------------------------------------
+ESTADO ACTUAL
+--------------------------------------------------
+
+Materias Primas      ✅
+Stock Industrial     ✅
+Kardex               ✅
+Compras MP           ✅
+Costeo Promedio      ✅
+
+--------------------------------------------------
+DICTAMEN
+--------------------------------------------------
+
+MP-008
+
+✅ COMPLETADO
+
+Bloqueantes:
+Ninguno
+
+Riesgo funcional:
+BAJO
+
+Riesgo arquitectónico:
+MUY BAJO
+
+--------------------------------------------------
+PRÓXIMA SESIÓN
+--------------------------------------------------
+
+FUSIONA 1.2
+PRODUCTOS TERMINADOS
+
+Alcance inicial:
+
+1. Tabla productos_terminados
+2. FinishedProductRepository
+3. FinishedProductService
+4. FinishedProductsView
+
+--------------------------------------------------
+AUDITOR FUSIONA ERP
+MP-008 CERRADO
+PRODUCTOS TERMINADOS ABIERTO
+--------------------------------------------------
+
+==================================================
+ACTUALIZACIÓN DE AVANCE
+FUSIONA 1.2 Y FUSIONA 1.4
+FECHA: 11/09/2026
+==================================================
+
+RESUMEN EJECUTIVO
+--------------------------------------------------
+Se completó la implementación de Productos
+Terminados y se inició exitosamente el módulo
+de Producción Industrial.
+
+Se encuentra operativo el flujo:
+
+Materias Primas
+↓
+Compras MP
+↓
+Stock MP
+↓
+BOM
+↓
+Productos Terminados
+↓
+Órdenes de Producción
+
+La arquitectura objetivo continúa respetándose:
+
+UI
+↓
+Services
+↓
+Repositories
+↓
+Database
+
+==================================================
+FUSIONA 1.2
+PRODUCTOS TERMINADOS
+==================================================
+
+--------------------------------------------------
+PT-001
+--------------------------------------------------
+
+Implementada tabla:
+
+productos_terminados
+
+Estado:
+✅ COMPLETADO
+
+--------------------------------------------------
+PT-002
+--------------------------------------------------
+
+Creado:
+
+app/repositories/finished_product_repository.py
+
+Implementado:
+
+✅ get_all()
+✅ get_active()
+✅ get_by_id()
+✅ create()
+✅ update()
+✅ update_stock()
+✅ set_active()
+
+Estado:
+✅ COMPLETADO
+
+--------------------------------------------------
+PT-003
+--------------------------------------------------
+
+Creado:
+
+app/services/finished_product_service.py
+
+Implementado:
+
+✅ create()
+✅ update()
+✅ update_stock()
+✅ set_active()
+
+Estado:
+✅ COMPLETADO
+
+--------------------------------------------------
+PT-004
+--------------------------------------------------
+
+Creado:
+
+app/views/finished_products.py
+
+Implementado:
+
+✅ Alta
+✅ Modificación
+✅ Consulta
+
+Estado:
+✅ COMPLETADO
+
+--------------------------------------------------
+PT-005
+--------------------------------------------------
+
+Integrado en:
+
+application.py
+
+Nuevo menú:
+
+◆ Productos Terminados
+
+Estado:
+✅ COMPLETADO
+
+--------------------------------------------------
+PT-006
+--------------------------------------------------
+
+Implementada trazabilidad de stock.
+
+Creada tabla:
+
+movimientos_producto_terminado
+
+Implementado:
+
+✅ register_movement()
+✅ get_movements()
+
+Estado:
+✅ COMPLETADO
+
+--------------------------------------------------
+PT-007
+--------------------------------------------------
+
+Operaciones de stock implementadas.
+
+Funciones:
+
+✅ Entrada
+✅ Salida
+✅ Ajuste Exacto
+
+Mejoras UX:
+
+✅ Confirmación previa
+✅ Aplicación mediante Guardar
+✅ Indicador visual de cambios pendientes
+✅ Botón Guardar con parpadeo
+✅ Limpieza automática
+
+Validado en software:
+
+✅ Movimiento generado
+✅ Persistencia correcta
+✅ Stock actualizado
+
+Estado:
+✅ COMPLETADO
+
+==================================================
+FUSIONA 1.3
+BOM (BILL OF MATERIALS)
+==================================================
+
+--------------------------------------------------
+BOM-001
+--------------------------------------------------
+
+Implementada tabla:
+
+bom
+
+Estado:
+✅ COMPLETADO
+
+--------------------------------------------------
+BOM-002
+--------------------------------------------------
+
+Creado:
+
+app/repositories/bom_repository.py
+
+Implementado:
+
+✅ get_products()
+✅ get_raw_materials()
+✅ get_bom()
+✅ add_component()
+✅ remove_component()
+
+Posteriormente ampliado:
+
+✅ update_component()
+✅ get_components()
+
+Estado:
+✅ COMPLETADO
+
+--------------------------------------------------
+BOM-003
+--------------------------------------------------
+
+Creado:
+
+app/services/bom_service.py
+
+Implementado:
+
+✅ get_bom()
+✅ add_component()
+✅ remove_component()
+✅ update_component()
+✅ get_components()
+
+Estado:
+✅ COMPLETADO
+
+--------------------------------------------------
+BOM-004
+--------------------------------------------------
+
+Creado:
+
+app/views/bom.py
+
+Implementado:
+
+✅ Crear receta
+✅ Asociar materias primas
+✅ Definir cantidades
+✅ Definir mermas
+
+Estado:
+✅ COMPLETADO
+
+--------------------------------------------------
+BOM-005
+--------------------------------------------------
+
+Integrado en:
+
+application.py
+
+Nuevo menú:
+
+⚙ BOM
+
+Estado:
+✅ COMPLETADO
+
+--------------------------------------------------
+BOM-006
+--------------------------------------------------
+
+Implementada visualización dinámica
+de recetas.
+
+Estado:
+✅ COMPLETADO
+
+--------------------------------------------------
+BOM-007
+--------------------------------------------------
+
+Validación funcional realizada.
+
+Comprobado:
+
+✅ Persistencia
+✅ Lectura
+✅ Integración con Producción
+
+Estado:
+✅ COMPLETADO
+
+--------------------------------------------------
+BOM-008
+--------------------------------------------------
+
+Administración completa de componentes.
+
+Implementado:
+
+✅ Selección de componente
+✅ Modificación
+✅ Eliminación
+
+Correcciones:
+
+✅ Sincronización BOM-Producción
+✅ Refresco automático
+✅ Eliminación reflejada en Producción
+
+Estado:
+✅ COMPLETADO
+
+==================================================
+FUSIONA 1.4
+PRODUCCIÓN
+==================================================
+
+--------------------------------------------------
+PP-001
+--------------------------------------------------
+
+Implementada tabla:
+
+ordenes_produccion
+
+Estado:
+✅ COMPLETADO
+
+--------------------------------------------------
+PP-002
+--------------------------------------------------
+
+Creado:
+
+app/repositories/production_repository.py
+
+Implementado:
+
+✅ get_products()
+✅ create_order()
+✅ complete_order()
+
+Estado:
+✅ COMPLETADO
+
+--------------------------------------------------
+PP-003
+--------------------------------------------------
+
+Creado:
+
+app/services/production_service.py
+
+Implementado:
+
+✅ get_products()
+✅ create_order()
+
+Estado:
+✅ COMPLETADO
+
+--------------------------------------------------
+PP-004
+--------------------------------------------------
+
+Creado:
+
+app/views/production.py
+
+Implementado:
+
+✅ Crear órdenes de producción
+✅ Historial de OP
+✅ Selección de OP
+
+Estado:
+✅ COMPLETADO
+
+--------------------------------------------------
+PP-005
+--------------------------------------------------
+
+Integrado en:
+
+application.py
+
+Nuevo menú:
+
+🏭 Producción
+
+Estado:
+✅ COMPLETADO
+
+--------------------------------------------------
+PP-006
+--------------------------------------------------
+
+Integración BOM-Producción.
+
+Implementado:
+
+✅ Visualización automática BOM
+✅ Consulta de componentes
+✅ Validación de stock MP
+✅ Consumo de materias primas
+✅ Generación de stock PT
+✅ Movimientos automáticos
+
+Correcciones aplicadas:
+
+✅ Refresco automático BOM
+✅ Sincronización entre módulos
+✅ Eliminación de componentes reflejada en Producción
+
+Estado:
+🟢 OPERATIVO
+
+==================================================
+ESTADO ACTUAL DEL PROYECTO
+==================================================
+
+FUSIONA 1.0 Rebranding             ✅
+H-A009 Arquitectura                ✅
+FUSIONA 1.1 Materias Primas        ✅
+FUSIONA 1.2 Productos Terminados   ✅
+FUSIONA 1.3 BOM                    ✅
+FUSIONA 1.4 Producción             🟢 OPERATIVO
+
+Madurez Industrial:
+
+80/100
+
+Madurez Arquitectónica:
+
+100/100
+
+Riesgo Funcional:
+
+BAJO
+
+Riesgo Arquitectónico:
+
+MUY BAJO
+
+Bloqueantes:
+
+Ninguno
+
+==================================================
+PRÓXIMA SESIÓN
+==================================================
+
+FUSIONA 1.5 LOTES
+
+Objetivo:
+
+Implementar trazabilidad productiva
+por lote de fabricación.
+
+Alcance inicial:
+
+1. Tabla lotes
+2. LotRepository
+3. LotService
+4. Relación Producción → Lote
+5. Generación automática de lote
+6. Trazabilidad por lote
+
+==================================================
+DICTAMEN OFICIAL
+==================================================
+
+✅ BOM COMPLETADO
+
+✅ PRODUCTOS TERMINADOS COMPLETADO
+
+✅ PRODUCCIÓN OPERATIVA
+
+Proyecto apto para continuar con:
+
+FUSIONA 1.5 LOTES
+
+==================================================
+AUDITOR FUSIONA ERP
+BOM CERRADO
+PRODUCCIÓN OPERATIVA
+LOTES ABIERTO
+==================================================

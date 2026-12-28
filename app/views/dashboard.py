@@ -1,4 +1,5 @@
 import customtkinter as ctk
+from app.utils.formatters import format_money
 from app.services.dashboard_service import (
     DashboardService
 )
@@ -124,8 +125,9 @@ class DashboardView(ctk.CTkFrame):
             ctk.CTkLabel(self.sales_canvas_holder, text="Matplotlib no disponible — instala 'matplotlib' en el entorno").pack()
             return
 
-        fig = Figure(figsize=(5, 3), constrained_layout=True)
+        fig = Figure(figsize=(5.6, 3.2), dpi=100)
         ax = fig.add_subplot(111)
+        fig.subplots_adjust(left=0.12, right=0.96, bottom=0.25, top=0.82)
         ax.plot(labels, values, marker="o")
         ax.set_title(f"Ventas - {period}")
         if labels:
@@ -155,8 +157,9 @@ class DashboardView(ctk.CTkFrame):
             ctk.CTkLabel(self.cash_canvas_holder, text="Matplotlib no disponible — instala 'matplotlib' en el entorno").pack()
             return
 
-        fig = Figure(figsize=(5, 3), constrained_layout=True)
+        fig = Figure(figsize=(5.8, 3.2), dpi=100)
         ax = fig.add_subplot(111)
+        fig.subplots_adjust(left=0.12, right=0.96, bottom=0.2, top=0.82)
         x = range(len(labels))
         ax.bar([i - 0.2 for i in x], ingresos, width=0.4, label="Ingresos")
         ax.bar([i + 0.2 for i in x], egresos, width=0.4, label="Egresos")
@@ -177,22 +180,43 @@ class DashboardView(ctk.CTkFrame):
         except Exception:
             pass
 
+    @staticmethod
+    def _stock_chart_mode_for(items):
+        return "histogram" if len(items) >= 20 else "barh"
+
     def draw_stock(self):
-        total, top = self._get_stock_monetized()
-        labels = [r[0] for r in top]
-        values = [r[1] for r in top]
+        total, stock_items = self._get_stock_monetized()
+        labels = [r[0] for r in stock_items]
+        values = [r[1] for r in stock_items]
 
         self._clear_holder(self.stock_canvas_holder)
         if not _ensure_matplotlib():
-            # Still show the numeric total even if charts cannot render
-            ctk.CTkLabel(self.stock_canvas_holder, text=f"Stock total: {total:.2f} — instala 'matplotlib' para ver gráfico").pack()
+            ctk.CTkLabel(self.stock_canvas_holder, text=f"Stock total: {format_money(total)} — instala 'matplotlib' para ver gráfico").pack()
             return
 
-        fig = Figure(figsize=(8, 2.5), constrained_layout=True)
+        fig = Figure(figsize=(8.2, 3.0), dpi=100)
         ax = fig.add_subplot(111)
-        if values:
-            ax.barh(labels[::-1], values[::-1])
-        ax.set_title(f"Stock monetizado total: {total:.2f}")
+        fig.subplots_adjust(left=0.14, right=0.97, bottom=0.2, top=0.82)
+
+        if not values:
+            ax.text(0.5, 0.5, "Sin productos activos", ha="center", va="center")
+            ax.set_axis_off()
+        else:
+            mode = self._stock_chart_mode_for(stock_items)
+            if mode == "histogram":
+                bins = min(15, max(5, int(len(values) ** 0.5)))
+                ax.hist(values, bins=bins, color="#4ea1d3", edgecolor="black", alpha=0.85)
+                ax.set_title(f"Distribución del stock monetizado: {format_money(total)}")
+                ax.set_xlabel("Valor por producto")
+                ax.set_ylabel("Cantidad de productos")
+            else:
+                display_labels = labels[:15]
+                display_values = values[:15]
+                ax.barh(display_labels[::-1], display_values[::-1], color="#4ea1d3", edgecolor="black")
+                ax.invert_yaxis()
+                ax.set_title(f"Stock monetizado total: {format_money(total)}")
+                ax.set_xlabel("Valor monetario")
+                ax.set_ylabel("Producto")
 
         canvas = FigureCanvasTkAgg(fig, master=self.stock_canvas_holder)
         canvas.draw()

@@ -4,9 +4,29 @@ from tkinter import messagebox
 
 from app.services.raw_material_service import RawMaterialService
 from app.services.audit_service import AuditService
+from app.utils.formatters import format_money
 
 
 class RawMaterialsView(ctk.CTkFrame):
+    
+    @staticmethod
+    def format_qty(value):
+
+        try:
+
+            value = float(value)
+
+            text = f"{value:.3f}"
+
+            text = text.rstrip("0")
+
+            text = text.rstrip(".")
+
+            return text
+
+        except Exception:
+
+            return str(value)
 
     def __init__(self, master, current_user):
         super().__init__(master, fg_color="transparent")
@@ -27,6 +47,42 @@ class RawMaterialsView(ctk.CTkFrame):
 
         self.refresh_list()
 
+    def can_manage_raw_materials(self):
+
+        if self.user.get("rol") == "dueno":
+            return True
+
+        return bool(
+            self.user.get(
+                "permisos",
+                {}
+            ).get(
+                "puede_configurar",
+                0
+            )
+        )
+
+    def refresh(self):
+        self.refresh_list()
+
+        if not self.selected_id:
+            return
+
+        material = RawMaterialService.get_by_id(self.selected_id)
+        if not material:
+            self.selected_id = None
+            return
+
+        self.refresh_movements()
+        self.refresh_summary()
+        self.stock_info.configure(
+            text=(
+                f"Stock actual: "
+                f"{self.format_qty(material['stock'])}"
+                f"{material['unidad']}"
+            )
+        )
+
     def build_ui(self):
 
         frame = ctk.CTkFrame(self)
@@ -36,12 +92,24 @@ class RawMaterialsView(ctk.CTkFrame):
         )
 
         frame.grid_columnconfigure(
-            (0, 1, 2),
-            weight=1
+            0,
+            weight=7
+        )
+        frame.grid_columnconfigure(
+            1,
+            weight=4
+        )
+        frame.grid_columnconfigure(
+            2,
+            weight=4
         )
 
         frame.grid_rowconfigure(
             1,
+            weight=2
+        )
+        frame.grid_rowconfigure(
+            2,
             weight=1
         )
 
@@ -64,9 +132,7 @@ class RawMaterialsView(ctk.CTkFrame):
             lambda e: self.refresh_list()
         )
 
-        self.materials_box = ctk.CTkTextbox(
-            frame
-        )
+        self.materials_box = ctk.CTkTextbox(frame)
 
         self.materials_box.grid(
             row=1,
@@ -80,21 +146,29 @@ class RawMaterialsView(ctk.CTkFrame):
             "<Button-1>",
             self.select_material
         )
+        self.materials_box.tag_config(
+            "selected",
+            background="#3b4a5a"
+        )
 
         form = ctk.CTkScrollableFrame(frame)
-
+        form.grid_columnconfigure(0, weight=1)
         form.grid(
             row=1,
             column=1,
+            rowspan=2,
             sticky="nsew",
             padx=(6, 12),
             pady=(0, 12)
         )
-        kardex = ctk.CTkFrame(frame)
 
+        kardex = ctk.CTkFrame(frame)
+        kardex.grid_columnconfigure(0, weight=1)
+        kardex.grid_rowconfigure(0, weight=1)
         kardex.grid(
             row=1,
             column=2,
+            rowspan=2,
             sticky="nsew",
             padx=(6, 12),
             pady=(0, 12)
@@ -114,16 +188,18 @@ class RawMaterialsView(ctk.CTkFrame):
         )
 
         self.movements_box = ctk.CTkTextbox(
-            kardex
+            kardex,
+            height=100
         )
-        
+
         self.summary_box = ctk.CTkTextbox(
             kardex,
-            height=120
+            height=100
         )
 
         self.summary_box.pack(
-            fill="x",
+            fill="both",
+            expand=True,
             padx=10,
             pady=(0, 8)
         )
@@ -137,37 +213,66 @@ class RawMaterialsView(ctk.CTkFrame):
 
         self.code = self.create_entry(
             form,
-            "Código"
+            "Código",
+            placeholder="Ej. MP-001"
         )
 
         self.name = self.create_entry(
             form,
-            "Nombre"
+            "Nombre",
+            placeholder="Ej. Harina de trigo"
         )
 
-        self.category = self.create_entry(
+        ctk.CTkLabel(
             form,
-            "Categoría"
+            text="Categoría"
+        ).pack(
+            anchor="w",
+            pady=(12, 2)
         )
+        self.category = ctk.CTkOptionMenu(
+            form,
+            values=[
+                "Seleccionar categoría",
+                "Harinas",
+                "Aceites",
+                "Carnes",
+                "Lácteos",
+                "Frutas",
+                "Verduras",
+                "Especias",
+                "Otros"
+            ],
+            width=260,
+            fg_color="#2d3640",
+            button_color="#3d4a57",
+            dropdown_fg_color="#2d3640",
+            dropdown_text_color="#e6edf7"
+        )
+        self.category.pack(fill="x")
 
         self.unit = self.create_entry(
             form,
-            "Unidad"
+            "Unidad",
+            placeholder="Ej. kg"
         )
-        
+
         self.initial_stock = self.create_entry(
             form,
-            "Stock inicial"
+            "Stock inicial",
+            placeholder="Ej. 20"
         )
 
         self.initial_cost = self.create_entry(
             form,
-            "Costo inicial"
+            "Costo inicial",
+            placeholder="Ej. 1200,00"
         )
 
         self.minimum_stock = self.create_entry(
             form,
-            "Stock mínimo"
+            "Stock mínimo",
+            placeholder="Ej. 5"
         )
 
         ctk.CTkLabel(
@@ -175,7 +280,7 @@ class RawMaterialsView(ctk.CTkFrame):
             text="Notas"
         ).pack(
             anchor="w",
-            pady=(10, 2)
+            pady=(12, 2)
         )
 
         self.notes = ctk.CTkTextbox(
@@ -199,7 +304,7 @@ class RawMaterialsView(ctk.CTkFrame):
 
         ctk.CTkButton(
             buttons,
-            text="Nuevo",
+            text="Limpiar campos",
             command=self.clear_form
         ).pack(
             side="left",
@@ -213,14 +318,14 @@ class RawMaterialsView(ctk.CTkFrame):
         ).pack(
             side="left"
         )
-        
-        stock_frame = ctk.CTkFrame(
-            form
-        )
 
-        stock_frame.pack(
-            fill="x",
-            pady=(20, 8)
+        stock_frame = ctk.CTkFrame(frame)
+        stock_frame.grid(
+            row=2,
+            column=0,
+            sticky="nsew",
+            padx=(12, 6),
+            pady=(0, 12)
         )
 
         ctk.CTkLabel(
@@ -335,17 +440,24 @@ class RawMaterialsView(ctk.CTkFrame):
     def create_entry(
         self,
         parent,
-        label
+        label,
+        placeholder=""
     ):
         ctk.CTkLabel(
             parent,
             text=label
         ).pack(
             anchor="w",
-            pady=(8, 2)
+            pady=(12, 2)
         )
 
-        entry = ctk.CTkEntry(parent)
+        entry = ctk.CTkEntry(
+            parent,
+            placeholder_text=placeholder,
+            fg_color="#2d3640",
+            border_color="#3d4a57",
+            text_color="#edf3ff"
+        )
 
         entry.pack(fill="x")
 
@@ -373,15 +485,23 @@ class RawMaterialsView(ctk.CTkFrame):
             ).lower():
                 continue
 
+            line_start = self.materials_box.index("end-1c")
             self.materials_box.insert(
                 "end",
                 (
                     f"ID {r['id']} | "
                     f"{r['nombre']} | "
                     f"{r['unidad']} | "
-                    f"Stock {r['stock']:.3f}\n"
+                    f"Stock {self.format_qty(r['stock'])}\n"
                 )
             )
+            if r["id"] == self.selected_id:
+                line_end = self.materials_box.index("end-1c")
+                self.materials_box.tag_add(
+                    "selected",
+                    line_start,
+                    line_end
+                )
 
         self.materials_box.configure(
             state="disabled"
@@ -403,6 +523,12 @@ class RawMaterialsView(ctk.CTkFrame):
         if not line.startswith("ID "):
             return
 
+        self.materials_box.tag_remove(
+            "selected",
+            "1.0",
+            "end"
+        )
+
         try:
             material_id = int(
                 line.split("|")[0]
@@ -423,6 +549,12 @@ class RawMaterialsView(ctk.CTkFrame):
             return
 
         self.selected_id = material_id
+        line_no = int(float(idx))
+        self.materials_box.tag_add(
+            "selected",
+            f"{line_no}.0",
+            f"{line_no}.end"
+        )
 
         self.code.delete(0, "end")
         self.code.insert(
@@ -436,11 +568,11 @@ class RawMaterialsView(ctk.CTkFrame):
             material["nombre"]
         )
 
-        self.category.delete(0, "end")
-        self.category.insert(
-            0,
-            material["categoria"] or ""
-        )
+        category_value = material["categoria"] or "Seleccionar categoría"
+        if category_value in self.category.cget("values"):
+            self.category.set(category_value)
+        else:
+            self.category.set("Seleccionar categoría")
 
         self.unit.delete(0, "end")
         self.unit.insert(
@@ -476,13 +608,21 @@ class RawMaterialsView(ctk.CTkFrame):
         self.stock_info.configure(
             text=(
                 f"Stock actual: "
-                f"{material['stock']:.3f} "
+                f"{self.format_qty(material['stock'])}"
                 f"{material['unidad']}"
             )
         )
 
 
     def save(self):
+        if not self.can_manage_raw_materials():
+
+            messagebox.showerror(
+                "Sin permiso",
+                "No tenés permiso para administrar materias primas."
+            )
+
+            return
 
         if not self.name.get().strip():
 
@@ -493,6 +633,10 @@ class RawMaterialsView(ctk.CTkFrame):
 
             return
 
+        category = self.category.get().strip()
+        if category == "Seleccionar categoría":
+            category = ""
+
         data = {
 
             "codigo":
@@ -502,7 +646,7 @@ class RawMaterialsView(ctk.CTkFrame):
                 self.name.get().strip(),
 
             "categoria":
-                self.category.get().strip(),
+                category,
 
             "unidad":
                 self.unit.get().strip()
@@ -526,6 +670,7 @@ class RawMaterialsView(ctk.CTkFrame):
             if self.selected_id:
 
                 RawMaterialService.update(
+                    self.user,
                     self.selected_id,
                     data
                 )
@@ -561,6 +706,7 @@ class RawMaterialsView(ctk.CTkFrame):
                 )
 
                 RawMaterialService.create(
+                    self.user,
                     data
                 )
 
@@ -573,6 +719,14 @@ class RawMaterialsView(ctk.CTkFrame):
 
             self.clear_form()
             self.refresh_list()
+            root = self.winfo_toplevel()
+            if hasattr(root, "views"):
+                for view_name in ["compras", "compras_mp"]:
+                    view = root.views.get(view_name)
+                    if view is not None and hasattr(view, "refresh_product_list"):
+                        view.refresh_product_list()
+                    if view is not None and hasattr(view, "refresh_reference_data"):
+                        view.refresh_reference_data()
 
             messagebox.showinfo(
                 "Materias Primas",
@@ -596,11 +750,15 @@ class RawMaterialsView(ctk.CTkFrame):
     def clear_form(self):
 
         self.selected_id = None
+        self.materials_box.tag_remove(
+            "selected",
+            "1.0",
+            "end"
+        )
 
         for entry in (
             self.code,
             self.name,
-            self.category,
             self.unit,
             self.initial_stock,
             self.initial_cost,
@@ -611,6 +769,7 @@ class RawMaterialsView(ctk.CTkFrame):
                 "end"
             )
 
+        self.category.set("Seleccionar categoría")
         self.notes.delete(
             "1.0",
             "end"
@@ -643,9 +802,9 @@ class RawMaterialsView(ctk.CTkFrame):
                 (
                     f"{row['fecha']} | "
                     f"{row['tipo']} | "
-                    f"Cantidad {row['cantidad']:.3f} | "
-                    f"{row['stock_anterior']:.3f} → "
-                    f"{row['stock_nuevo']:.3f}\n"
+                    f"Cantidad {self.format_qty(row['cantidad'])} | "
+                    f"{self.format_qty(row['stock_anterior'])} → "
+                    f"{self.format_qty(row['stock_nuevo'])}\n"
                 )
             )
 
@@ -699,6 +858,14 @@ class RawMaterialsView(ctk.CTkFrame):
         )
         
     def stock_entry(self):
+        if not self.can_manage_raw_materials():
+
+            messagebox.showerror(
+                "Sin permiso",
+                "No tenés permiso para modificar stock."
+            )
+
+            return
 
         data = self.get_adjustment_data()
 
@@ -725,6 +892,14 @@ class RawMaterialsView(ctk.CTkFrame):
         self.refresh_summary()
             
     def stock_exit(self):
+        if not self.can_manage_raw_materials():
+
+            messagebox.showerror(
+                "Sin permiso",
+                "No tenés permiso para modificar stock."
+            )
+
+            return
 
         data = self.get_adjustment_data()
 
@@ -761,6 +936,14 @@ class RawMaterialsView(ctk.CTkFrame):
         self.select_material_refresh()
             
     def stock_set(self):
+        if not self.can_manage_raw_materials():
+
+            messagebox.showerror(
+                "Sin permiso",
+                "No tenés permiso para modificar stock."
+            )
+
+            return
 
         data = self.get_adjustment_data()
 
@@ -798,7 +981,7 @@ class RawMaterialsView(ctk.CTkFrame):
             self.stock_info.configure(
                 text=(
                     f"Stock actual: "
-                    f"{material['stock']:.3f} "
+                    f"{self.format_qty(material['stock'])}"
                     f"{material['unidad']}"
                 )
             )
@@ -843,12 +1026,12 @@ class RawMaterialsView(ctk.CTkFrame):
             f"Materia Prima\n"
             f"{material['nombre']}\n\n"
             f"Stock: "
-            f"{material['stock']:.3f} "
+            f"{self.format_qty(material['stock'])}"
             f"{material['unidad']}\n\n"
             f"Costo Promedio: "
-            f"$ {material['costo_promedio']:.2f}\n"
+            f"{format_money(material['costo_promedio'])}\n"
             f"Costo Último: "
-            f"$ {material['costo_ultimo']:.2f}"
+            f"{format_money(material['costo_ultimo'])}"
         )
 
         self.summary_box.configure(

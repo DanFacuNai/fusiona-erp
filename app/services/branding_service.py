@@ -14,14 +14,14 @@ class BrandingService:
     def get_app_version():
         return ConfigService.get(
             "app_version",
-            "1.0.0"
+            "1.1.0-beta.1"
         )
 
     @staticmethod
     def get_app_build():
         return ConfigService.get(
             "app_build",
-            "1000"
+            "1100"
         )
 
     @staticmethod

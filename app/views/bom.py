@@ -5,6 +5,8 @@ from tkinter import messagebox
 from app.services.bom_service import (
     BomService
 )
+from app.utils.formatters import format_qty
+
 
 
 class BomView(ctk.CTkFrame):
@@ -298,9 +300,9 @@ class BomView(ctk.CTkFrame):
                 "end",
                 (
                     f"{row['materia_prima']} | "
-                    f"{row['cantidad']:.3f} "
+                    f"{format_qty(row['cantidad'])} "
                     f"{row['unidad']} | "
-                    f"Merma {row['merma']:.3f}\n"
+                    f"Merma {format_qty(row['merma'])}\n"
                 )
             )
 
@@ -432,3 +434,23 @@ class BomView(ctk.CTkFrame):
             "BOM",
             "Componente eliminado."
         )
+    
+        
+    def refresh(self):
+
+        current_product = (
+            self.product_menu.get()
+        )
+
+        self.load_data()
+
+        if (
+            current_product
+            and
+            current_product in self.product_map
+        ):
+            self.product_menu.set(
+                current_product
+            )
+
+        self.refresh_bom()

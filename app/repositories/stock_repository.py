@@ -2,6 +2,23 @@ from app.database import get_connection
 
 
 class StockRepository:
+    
+    @staticmethod
+    def cleanup_stock_alerts():
+
+        with get_connection() as conn:
+
+            conn.execute(
+                """
+                UPDATE stock_alerts
+                SET estado='ATENDIDA'
+                WHERE tipo IN (
+                    'BAJO',
+                    'CRITICO',
+                    'SIN_STOCK'
+                )
+                """
+            )
 
     @staticmethod
     def get_stock(product_id):
@@ -192,14 +209,15 @@ class StockRepository:
         user,
         detail
     ):
+
         with get_connection() as conn:
 
             existing = conn.execute(
                 """
                 SELECT id
                 FROM stock_alerts
-                WHERE producto_id=?
-                AND tipo='MANUAL'
+                WHERE producto_id = ?
+                AND tipo = 'MANUAL'
                 AND estado='ACTIVA'
                 LIMIT 1
                 """,
@@ -208,6 +226,22 @@ class StockRepository:
 
             if existing:
                 return existing["id"]
+
+            conn.execute(
+                """
+                UPDATE stock_alerts
+                SET estado='ATENDIDA',
+                    atendido_en=CURRENT_TIMESTAMP
+                WHERE producto_id = ?
+                AND estado='ACTIVA'
+                AND tipo IN (
+                    'BAJO',
+                    'CRITICO',
+                    'SIN_STOCK'
+                )
+                """,
+                (product_id,)
+            )
 
             cur = conn.execute(
                 """
@@ -356,6 +390,7 @@ class StockRepository:
     ):
         with get_connection() as conn:
 
+            # Si ya existe exactamente la misma alerta activa
             existing = conn.execute(
                 """
                 SELECT id
@@ -373,6 +408,31 @@ class StockRepository:
 
             if existing:
                 return existing["id"]
+
+            # Cerrar alertas automáticas previas
+            # del mismo producto para evitar:
+            #
+            # BAJO + CRITICO
+            # BAJO + SIN_STOCK
+            # CRITICO + SIN_STOCK
+            #
+            conn.execute(
+                """
+                UPDATE stock_alerts
+                SET estado='ATENDIDA',
+                    atendido_en=CURRENT_TIMESTAMP
+                WHERE producto_id=?
+                AND estado='ACTIVA'
+                AND tipo IN (
+                    'BAJO',
+                    'CRITICO',
+                    'SIN_STOCK'
+                )
+                """,
+                (
+                    producto_id,
+                )
+            )
 
             cur = conn.execute(
                 """

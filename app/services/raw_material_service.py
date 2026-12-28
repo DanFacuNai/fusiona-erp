@@ -2,6 +2,25 @@ from app.repositories.raw_material_repository import RawMaterialRepository
 
 
 class RawMaterialService:
+    
+    @staticmethod
+    def can_manage_raw_materials(user):
+
+        if not user:
+            return False
+
+        if user.get("rol") == "dueno":
+            return True
+
+        return bool(
+            user.get(
+                "permisos",
+                {}
+            ).get(
+                "puede_configurar",
+                0
+            )
+        )
 
     @staticmethod
     def get_all():
@@ -20,7 +39,16 @@ class RawMaterialService:
         return RawMaterialRepository.get_by_code(code)
 
     @staticmethod
-    def create(data):
+    def create(
+        user,
+        data
+    ):
+        if not RawMaterialService.can_manage_raw_materials(
+            user
+        ):
+            raise PermissionError(
+                "No posee permisos para administrar materias primas."
+            )
 
         code = (data.get("codigo") or "").strip()
 
@@ -74,7 +102,17 @@ class RawMaterialService:
         return material_id
 
     @staticmethod
-    def update(material_id, data):
+    def update(
+        user,
+        material_id,
+        data
+    ):
+        if not RawMaterialService.can_manage_raw_materials(
+            user
+        ):
+            raise PermissionError(
+                "No posee permisos para administrar materias primas."
+            )
 
         code = (data.get("codigo") or "").strip()
 
@@ -103,9 +141,16 @@ class RawMaterialService:
 
     @staticmethod
     def set_active(
+        user,
         material_id,
         active
     ):
+        if not RawMaterialService.can_manage_raw_materials(
+            user
+        ):
+            raise PermissionError(
+                "No posee permisos para administrar materias primas."
+            )
         RawMaterialRepository.set_active(
             material_id,
             active
@@ -125,6 +170,16 @@ class RawMaterialService:
         reference="",
         observation=""
     ):
+        if (
+            isinstance(user, dict)
+            and
+            not RawMaterialService.can_manage_raw_materials(
+                user
+            )
+        ):
+            raise PermissionError(
+                "No posee permisos para modificar stock de materias primas."
+            )
         material = (
             RawMaterialRepository.get_by_id(
                 material_id
@@ -166,6 +221,16 @@ class RawMaterialService:
         reference="",
         observation=""
     ):
+        if (
+            isinstance(user, dict)
+            and
+            not RawMaterialService.can_manage_raw_materials(
+                user
+            )
+        ):
+            raise PermissionError(
+                "No posee permisos para modificar stock de materias primas."
+            )
         material = (
             RawMaterialRepository.get_by_id(
                 material_id
@@ -210,6 +275,16 @@ class RawMaterialService:
         reference="",
         observation=""
     ):
+        if (
+            isinstance(user, dict)
+            and
+            not RawMaterialService.can_manage_raw_materials(
+                user
+            )
+        ):
+            raise PermissionError(
+                "No posee permisos para modificar stock de materias primas."
+            )
         material = (
             RawMaterialRepository.get_by_id(
                 material_id

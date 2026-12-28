@@ -2,6 +2,24 @@ from app.services.audit_service import AuditService
 from app.repositories.stock_repository import StockRepository
 
 class StockService:
+    @staticmethod
+    def can_edit_stock(user):
+
+        if not user:
+            return False
+
+        if user.get("rol") == "dueno":
+            return True
+
+        return bool(
+            user.get(
+                "permisos",
+                {}
+            ).get(
+                "puede_editar_stock",
+                0
+            )
+        )
 
     @staticmethod
     def get_alerts(
@@ -64,6 +82,14 @@ class StockService:
         prioridad,
         user
     ):
+
+        if not StockService.can_edit_stock(
+            user
+        ):
+            raise PermissionError(
+                "No posee permisos para modificar configuraciones de stock."
+            )
+
         StockRepository.save_stock_config(
             producto_id,
             minimo,
@@ -87,6 +113,14 @@ class StockService:
         user,
         detail
     ):
+
+        if not StockService.can_edit_stock(
+            user
+        ):
+            raise PermissionError(
+                "No posee permisos para generar alertas manuales."
+            )
+
         return StockRepository.create_manual_alert(
             product_id,
             user,
@@ -98,6 +132,14 @@ class StockService:
         alert_id,
         user
     ):
+
+        if not StockService.can_edit_stock(
+            user
+        ):
+            raise PermissionError(
+                "No posee permisos para gestionar alertas."
+            )
+
         return StockRepository.acknowledge_stock_alert(
             alert_id,
             user

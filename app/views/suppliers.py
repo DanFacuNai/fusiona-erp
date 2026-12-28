@@ -113,6 +113,33 @@ class SuppliersView(ctk.CTkFrame):
 
         self.refresh()
 
+    def can_manage_suppliers(self):
+
+        if self.user.get("rol") == "dueno":
+            return True
+
+        permissions = self.user.get(
+            "permisos",
+            {}
+        )
+
+        return bool(
+
+            permissions.get(
+                "puede_configurar",
+                0
+            )
+
+            or
+
+            permissions.get(
+                "puede_administrar_proveedores",
+                0
+            )
+
+        )
+
+
     def refresh(self):
         q = self.search.get().strip() if hasattr(self, "search") else ""
         rows = SupplierService.search(q)
@@ -159,6 +186,12 @@ class SuppliersView(ctk.CTkFrame):
         self.notes.insert("1.0", r["observaciones"] or "")
 
     def save(self):
+        if not self.can_manage_suppliers():
+            messagebox.showerror(
+                "Sin permiso",
+                "No tenés permiso para administrar proveedores."
+            )
+            return
         name = self.fields["nombre"].get().strip()
         if not name:
             messagebox.showwarning("Nombre","Ingresá el nombre del proveedor.")
@@ -176,6 +209,7 @@ class SuppliersView(ctk.CTkFrame):
         if self.selected_id:
 
             SupplierService.update(
+                self.user,
                 self.selected_id,
                 {
                     "nombre": values[0],
@@ -192,6 +226,7 @@ class SuppliersView(ctk.CTkFrame):
         else:
 
             SupplierService.create(
+                self.user,
                 {
                     "nombre": values[0],
                     "telefono": values[1],
@@ -210,10 +245,24 @@ class SuppliersView(ctk.CTkFrame):
             "Proveedores",
             name
         )
+        root = self.winfo_toplevel()
+        if hasattr(root, "views"):
+            for view_name in ["compras", "compras_mp"]:
+                view = root.views.get(view_name)
+                if view is not None and hasattr(view, "refresh_provider_list"):
+                    view.refresh_provider_list()
+                if view is not None and hasattr(view, "refresh_reference_data"):
+                    view.refresh_reference_data()
         self.clear()
         self.refresh()
 
     def set_active(self, active):
+        if not self.can_manage_suppliers():
+            messagebox.showerror(
+                "Sin permiso",
+                "No tenés permiso para administrar proveedores."
+            )
+            return
         if not self.selected_id:
             messagebox.showwarning("Seleccionar","Seleccioná un proveedor.")
             return
@@ -222,6 +271,7 @@ class SuppliersView(ctk.CTkFrame):
         )
 
         SupplierService.set_active(
+            self.user,
             self.selected_id,
             active
         )

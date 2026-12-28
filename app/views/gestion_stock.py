@@ -98,6 +98,28 @@ class GestionStockView(ctk.CTkFrame):
         self.alerts_box = ctk.CTkTextbox(right, height=160)
         self.alerts_box.grid(row=9, column=0, sticky="nsew", padx=12, pady=(0,12))
         self.alerts_box.tag_config("selected", background="#3b4a5a")
+        self.alerts_box.tag_config(
+            "selected",
+            background="#3b4a5a"
+        )
+
+        # Configuración de colores del textbox interno
+
+        self.product_box._textbox.tag_config(
+            "low",
+            foreground="yellow"
+        )
+
+        self.product_box._textbox.tag_config(
+            "critical",
+            foreground="red"
+        )
+
+        self.product_box._textbox.tag_config(
+            "selected",
+            background="#3b4a5a"
+        )
+        
         self.alerts_box.bind("<Button-1>", self.select_alert)
         self.alerts_box.configure(state="disabled")
 
@@ -110,13 +132,84 @@ class GestionStockView(ctk.CTkFrame):
         self.product_box.delete("1.0", "end")
         line_no = 1
         for r in rows:
-            line = f"ID {r['id']} | {r['nombre']} | Cod: {r.get('codigo') or '-'} | Stock: {r.get('stock'):.3f}\n"
-            if not q or q in r['nombre'].lower() or (r.get('codigo') and q in r['codigo'].lower()):
-                self.product_box.insert('end', line)
+            stock = float(
+                r.get("stock") or 0
+            )
+
+            minimo = float(
+                r.get("stock_minimo") or 0
+            )
+
+            if stock <= 0:
+                status = "SIN STOCK"
+                tag = "critical"
+
+            elif minimo > 0 and stock <= minimo:
+                status = "BAJO"
+                tag = "low"
+
+            else:
+                status = "NORMAL"
+                tag = None
+
+            line = (
+                f"ID {r['id']} | "
+                f"{status} | "
+                f"{r['nombre']} | "
+                f"Stock {stock:.3f} | "
+                f"Min {minimo:.3f} | "
+                f"Cód {r.get('codigo') or '-'}\n"
+            )
+
+            if (
+                not q
+                or q in r['nombre'].lower()
+                or (
+                    r.get('codigo')
+                    and q in r['codigo'].lower()
+                )
+            ):
+                start = self.product_box.index("end")
+
+                self.product_box.insert(
+                    "end",
+                    line
+                )
+
+                end = self.product_box.index("end")
+
+                if tag:
+                    self.product_box._textbox.tag_add(
+                        tag,
+                        start,
+                        end
+                    )
+
                 if r['id'] == self.selected_product_id:
-                    self.product_box.tag_add("selected", f"{line_no}.0", f"{line_no}.end")
+                    self.product_box._textbox.tag_add(
+                        "selected",
+                        f"{line_no}.0",
+                        f"{line_no}.end"
+                    )
+
                 line_no += 1
+        
         self.product_box.configure(state="disabled")
+        
+    def can_edit_stock(self):
+
+        if self.user.get("rol") == "dueno":
+            return True
+
+        return bool(
+            self.user.get(
+                "permisos",
+                {}
+            ).get(
+                "puede_editar_stock",
+                0
+            )
+        )
 
     def select_product(self, event):
         idx = self.product_box.index(f"@{event.x},{event.y} linestart")
@@ -150,6 +243,12 @@ class GestionStockView(ctk.CTkFrame):
         self.alert_toggle.select() if cfg.get('alert_enabled',1) else self.alert_toggle.deselect()
 
     def save_config(self):
+        if not self.can_edit_stock():
+            messagebox.showerror(
+                "Sin permiso",
+                "No tenés permiso para modificar configuraciones de stock."
+            )
+            return
         if not self.selected_product_id:
             messagebox.showwarning('Stock','Seleccioná un producto primero')
             return
@@ -176,6 +275,12 @@ class GestionStockView(ctk.CTkFrame):
         self.refresh_alerts()
 
     def force_alert(self):
+        if not self.can_edit_stock():
+            messagebox.showerror(
+                "Sin permiso",
+                "No tenés permiso para generar alertas manuales."
+            )
+            return
         if not self.selected_product_id:
             messagebox.showwarning('Stock','Seleccioná un producto primero')
             return

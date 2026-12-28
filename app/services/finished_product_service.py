@@ -64,6 +64,22 @@ class FinishedProductService:
         )
 
     @staticmethod
+    def link_commercial_product(
+        finished_product_id,
+        commercial_product_id,
+        user
+    ):
+        from app.services.warehouse_service import (
+            WarehouseService
+        )
+
+        return WarehouseService.link_finished_product(
+            user,
+            finished_product_id,
+            commercial_product_id
+        )
+
+    @staticmethod
     def adjust_stock(
         product_id,
         new_stock,

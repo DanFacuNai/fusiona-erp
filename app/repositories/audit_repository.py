@@ -23,11 +23,10 @@ class AuditRepository:
         user,
         action,
         module,
-        detail=""
+        detail="",
+        conn=None
     ):
-
-        with get_connection() as conn:
-
+        if conn is not None:
             conn.execute(
                 """
                 INSERT INTO auditoria(
@@ -46,6 +45,16 @@ class AuditRepository:
                     module,
                     detail
                 )
+            )
+            return
+
+        with get_connection() as connection:
+            AuditRepository.log(
+                user,
+                action,
+                module,
+                detail,
+                conn=connection
             )
             
     @staticmethod

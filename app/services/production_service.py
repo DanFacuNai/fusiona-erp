@@ -1,132 +1,110 @@
 from app.repositories.production_repository import (
     ProductionRepository
 )
-from app.services.bom_service import (
-    BomService
-)
-
-from app.services.raw_material_service import (
-    RawMaterialService
-)
-
-from app.services.finished_product_service import (
-    FinishedProductService
-)
-
 
 class ProductionService:
 
     @staticmethod
-    def get_products():
+    def can_manage_production(user):
 
-        return (
-            ProductionRepository.get_products()
+        if not user:
+            return False
+
+        if user.get("rol") == "dueno":
+            return True
+
+        permissions = user.get(
+            "permisos",
+            {}
         )
+
+        return bool(
+
+            permissions.get(
+                "puede_configurar",
+                0
+            )
+
+            or
+
+            permissions.get(
+                "puede_producir",
+                0
+            )
+
+        )
+
+    @staticmethod
+    def get_products():
+        return ProductionRepository.get_products()
+
+    @staticmethod
+    def get_active_warehouses():
+        return ProductionRepository.get_active_warehouses()
+    
+    @staticmethod
+    def get_orders():
+        return ProductionRepository.get_orders()
+    
+    @staticmethod
+    def get_order(order_id):
+        return ProductionRepository.get_order(
+            order_id
+        )
+
 
     @staticmethod
     def create_order(
+        user,
         product_id,
         quantity,
-        user,
+        username,
         observations=""
     ):
 
-        return (
-            ProductionRepository.create_order(
-                product_id,
-                quantity,
-                user,
-                observations
+        if not ProductionService.can_manage_production(
+            user
+        ):
+            raise PermissionError(
+                "No posee permisos para producir."
             )
+
+        return ProductionRepository.create_order(
+            product_id,
+            quantity,
+            username,
+            observations
         )
-    
+
     @staticmethod
     def execute_order(
+        user,
         product_id,
         quantity,
-        user
+        raw_material_warehouse_id,
+        finished_product_warehouse_id
     ):
 
-        components = (
-            BomService.get_components(
-                product_id
+        if not ProductionService.can_manage_production(
+            user
+        ):
+            raise PermissionError(
+                "No posee permisos para producir."
             )
+
+        username = user.get(
+            "usuario"
         )
 
-        if not components:
-
-            raise ValueError(
-                "El producto no posee BOM."
-            )
-
-        #
-        # VALIDACIÓN DE STOCK
-        #
-
-        for component in components:
-
-            required = (
-                component["cantidad"]
-                * quantity
-            )
-
-            available = float(
-                component[
-                    "stock_materia_prima"
-                ]
-            )
-
-            if available < required:
-
-                raise ValueError(
-                    (
-                        f"Stock insuficiente: "
-                        f"{component['materia_prima']}"
-                    )
-                )
-
-        #
-        # CONSUMO MP
-        #
-
-        for component in components:
-
-            required = (
-                component["cantidad"]
-                * quantity
-            )
-
-            material_id = (
-                component[
-                    "materia_prima_id"
-                ]
-            )
-
-            RawMaterialService.decrease_stock(
-                material_id,
-                required,
-                user=user,
-                observation="Producción"
-            )
-
-        #
-        # STOCK PT
-        #
-
-        product = (
-            FinishedProductService
-            .get_by_id(product_id)
+        return ProductionRepository.execute_production(
+            product_id=product_id,
+            quantity=quantity,
+            user=username,
+            raw_material_warehouse_id=(
+                raw_material_warehouse_id
+            ),
+            finished_product_warehouse_id=(
+                finished_product_warehouse_id
+            ),
+            audit_user=user
         )
-
-        current_stock = float(
-            product["stock"]
-        )
-
-        FinishedProductService.adjust_stock(
-            product_id,
-            current_stock + quantity,
-            user=user,
-            observation="Producción"
-        )
-
-    

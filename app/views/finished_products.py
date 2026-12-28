@@ -5,8 +5,10 @@ from tkinter import messagebox
 from app.services.finished_product_service import (
     FinishedProductService
 )
+from app.services.product_service import ProductService
 
 from app.services.audit_service import AuditService
+from app.utils.formatters import format_qty
 
 
 class FinishedProductsView(ctk.CTkFrame):
@@ -24,6 +26,7 @@ class FinishedProductsView(ctk.CTkFrame):
         self.user = current_user
 
         self.selected_id = None
+        self.commercial_product_map = {}
 
         self.stock_change_pending = False
 
@@ -99,6 +102,10 @@ class FinishedProductsView(ctk.CTkFrame):
             "<Button-1>",
             self.select_product
         )
+        self.products_box.tag_config(
+            "selected",
+            background="#3b4a5a"
+        )
 
         form = ctk.CTkScrollableFrame(
             frame
@@ -149,6 +156,24 @@ class FinishedProductsView(ctk.CTkFrame):
 
         ctk.CTkLabel(
             form,
+            text="Producto Comercial asociado"
+        ).pack(
+            anchor="w",
+            pady=(10, 2)
+        )
+
+        self.commercial_product_menu = ctk.CTkOptionMenu(
+            form,
+            values=["Sin asociar"]
+        )
+        self.commercial_product_menu.pack(
+            fill="x"
+        )
+
+        self.refresh_commercial_product_options()
+
+        ctk.CTkLabel(
+            form,
             text="Notas"
         ).pack(
             anchor="w",
@@ -176,7 +201,7 @@ class FinishedProductsView(ctk.CTkFrame):
 
         ctk.CTkButton(
             buttons,
-            text="Nuevo",
+            text="Limpiar campos",
             command=self.clear_form
         ).pack(
             side="left",
@@ -187,6 +212,9 @@ class FinishedProductsView(ctk.CTkFrame):
             buttons,
             text="Guardar",
             command=self.save
+        )
+        self._save_button_default_color = (
+            self.save_button.cget("fg_color")
         )
 
         self.save_button.pack(
@@ -364,17 +392,78 @@ class FinishedProductsView(ctk.CTkFrame):
             ).lower():
                 continue
 
+            line_start = self.products_box.index("end-1c")
             self.products_box.insert(
                 "end",
                 (
                     f"ID {row['id']} | "
                     f"{row['nombre']} | "
-                    f"Stock {row['stock']:.3f}\n"
+                    f"Stock {format_qty(row['stock'])}\n"
                 )
             )
+            if row["id"] == self.selected_id:
+                line_end = self.products_box.index("end-1c")
+                self.products_box.tag_add(
+                    "selected",
+                    line_start,
+                    line_end
+                )
 
         self.products_box.configure(
             state="disabled"
+        )
+
+    def refresh_commercial_product_options(
+        self,
+        finished_product=None
+    ):
+        products = ProductService.get_all()
+        links = {
+            row["producto_comercial_id"]: row["id"]
+            for row in FinishedProductService.get_all()
+            if row.get("producto_comercial_id")
+        }
+        current_id = (
+            finished_product.get("producto_comercial_id")
+            if finished_product
+            else None
+        )
+
+        self.commercial_product_map = {}
+        labels = ["Sin asociar"]
+        for product in products:
+            linked_finished_id = links.get(product["id"])
+            if (
+                linked_finished_id
+                and linked_finished_id != self.selected_id
+            ):
+                continue
+            label = f"{product['id']} | {product['nombre']}"
+            self.commercial_product_map[label] = product["id"]
+            labels.append(label)
+
+        if current_id and current_id not in self.commercial_product_map.values():
+            product = ProductService.get_by_id(current_id)
+            if product:
+                label = f"{product['id']} | {product['nombre']}"
+                self.commercial_product_map[label] = product["id"]
+                labels.append(label)
+
+        self.commercial_product_menu.configure(
+            values=labels
+        )
+        selected_label = next(
+            (
+                label
+                for label, product_id
+                in self.commercial_product_map.items()
+                if product_id == current_id
+            ),
+            "Sin asociar"
+        )
+        self.commercial_product_menu.set(selected_label)
+        self.commercial_product_menu.configure(
+            state="disabled" if current_id else "normal"
         )
 
     def select_product(
@@ -393,6 +482,12 @@ class FinishedProductsView(ctk.CTkFrame):
 
         if not line.startswith("ID "):
             return
+
+        self.products_box.tag_remove(
+            "selected",
+            "1.0",
+            "end"
+        )
 
         try:
 
@@ -414,6 +509,13 @@ class FinishedProductsView(ctk.CTkFrame):
             return
 
         self.selected_id = product_id
+        self.refresh_commercial_product_options(product)
+        line_no = int(float(idx))
+        self.products_box.tag_add(
+            "selected",
+            f"{line_no}.0",
+            f"{line_no}.end"
+        )
 
         self.code.delete(0, "end")
         self.code.insert(
@@ -486,7 +588,7 @@ class FinishedProductsView(ctk.CTkFrame):
         self.stock_info.configure(
             text=(
                 f"Stock actual: "
-                f"{product['stock']:.3f} "
+                f"{format_qty(product['stock'])} "
                 f"{product['unidad']}"
             )
         )
@@ -543,7 +645,7 @@ class FinishedProductsView(ctk.CTkFrame):
             self.pending_stock_action = None
 
             self.save_button.configure(
-                fg_color="#2FA572"
+                fg_color=self._save_button_default_color
             )
 
             self.refresh_after_stock()
@@ -596,7 +698,28 @@ class FinishedProductsView(ctk.CTkFrame):
                 ).strip()
         }
 
+        selected_commercial_id = (
+            self.commercial_product_map.get(
+                self.commercial_product_menu.get()
+            )
+        )
+
         if self.selected_id:
+            existing = FinishedProductService.get_by_id(
+                self.selected_id
+            )
+            if (
+                existing["producto_comercial_id"]
+                and selected_commercial_id
+                != existing["producto_comercial_id"]
+            ):
+                messagebox.showwarning(
+                    "Producto Comercial",
+                    "La asociación existente no se puede cambiar "
+                    "desde aquí. Primero conciliá las existencias "
+                    "y solicitá la reasignación."
+                )
+                return
 
             FinishedProductService.update(
                 self.selected_id,
@@ -609,12 +732,48 @@ class FinishedProductsView(ctk.CTkFrame):
                 "Productos Terminados",
                 data["nombre"]
             )
+            if (
+                not existing["producto_comercial_id"]
+                and selected_commercial_id
+            ):
+                try:
+                    FinishedProductService.link_commercial_product(
+                        self.selected_id,
+                        selected_commercial_id,
+                        user=self.user
+                    )
+                except ValueError as error:
+                    messagebox.showwarning(
+                        "Asociación de inventario",
+                        str(error)
+                    )
+                    return
 
         else:
 
-            FinishedProductService.create(
+            finished_product_id = FinishedProductService.create(
                 data
             )
+            self.selected_id = finished_product_id
+
+            if selected_commercial_id:
+                try:
+                    FinishedProductService.link_commercial_product(
+                        finished_product_id,
+                        selected_commercial_id,
+                        user=self.user["usuario"]
+                    )
+                except ValueError as error:
+                    self.refresh_list()
+                    messagebox.showwarning(
+                        "Asociación de inventario",
+                        (
+                            "El Producto Terminado se guardó, pero "
+                            "la asociación quedó pendiente: "
+                            f"{error}"
+                        )
+                    )
+                    return
 
             AuditService.log(
                 self.user,
@@ -627,6 +786,43 @@ class FinishedProductsView(ctk.CTkFrame):
 
         self.refresh_list()
 
+        app = self.winfo_toplevel()
+
+        if hasattr(
+            app,
+            "views"
+        ):
+
+            bom_view = (
+                app.views.get(
+                    "bom"
+                )
+            )
+
+            if (
+                bom_view
+                and hasattr(
+                    bom_view,
+                    "refresh"
+                )
+            ):
+                bom_view.refresh()
+
+            production_view = (
+                app.views.get(
+                    "produccion"
+                )
+            )
+
+            if (
+                production_view
+                and hasattr(
+                    production_view,
+                    "refresh"
+                )
+            ):
+                production_view.refresh()
+
         messagebox.showinfo(
             "Productos Terminados",
             "Registro guardado."
@@ -634,7 +830,25 @@ class FinishedProductsView(ctk.CTkFrame):
 
     def clear_form(self):
 
+        if self.stock_change_pending:
+            messagebox.showwarning(
+                "Stock pendiente",
+                (
+                    "Primero presioná Guardar para aplicar "
+                    "la operación de stock pendiente."
+                )
+            )
+            return
+
         self.selected_id = None
+        self.products_box.tag_remove(
+            "selected",
+            "1.0",
+            "end"
+        )
+        self.save_button.configure(
+            fg_color=self._save_button_default_color
+        )
 
         for entry in (
             self.code,
@@ -654,6 +868,11 @@ class FinishedProductsView(ctk.CTkFrame):
             "1.0",
             "end"
         )
+        self.commercial_product_menu.configure(
+            state="normal"
+        )
+        self.commercial_product_menu.set("Sin asociar")
+        self.refresh_commercial_product_options()
         
     def get_stock_data(self):
 
@@ -791,7 +1010,7 @@ class FinishedProductsView(ctk.CTkFrame):
             self.stock_info.configure(
                 text=(
                     f"Stock actual: "
-                    f"{product['stock']:.3f} "
+                    f"{format_qty(product['stock'])} "
                     f"{product['unidad']}"
                 )
             )
@@ -847,4 +1066,32 @@ class FinishedProductsView(ctk.CTkFrame):
         self.after(
             500,
             self.blink_save_button
+        )
+
+    def refresh(self):
+
+        self.refresh_list()
+
+        if (
+            self.selected_id
+            is None
+        ):
+            return
+
+        product = (
+            FinishedProductService
+            .get_by_id(
+                self.selected_id
+            )
+        )
+
+        if not product:
+            return
+
+        self.stock_info.configure(
+            text=(
+                f"Stock actual: "
+                f"{format_qty(product['stock'])} "
+                f"{product['unidad']}"
+            )
         )

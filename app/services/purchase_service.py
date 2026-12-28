@@ -1,5 +1,6 @@
 from app.repositories.purchase_repository import PurchaseRepository
 from app.services.audit_service import AuditService
+from app.utils.formatters import format_money
 
 class PurchaseService:
 
@@ -23,6 +24,43 @@ class PurchaseService:
     def get_products():
         return PurchaseRepository.get_products()
 
+    @staticmethod
+    def get_active_warehouses():
+        from app.services.warehouse_service import (
+            WarehouseService
+        )
+
+        return WarehouseService.get_active()
+
+    @staticmethod
+    def can_manage_purchases(user):
+
+        if not user:
+            return False
+
+        if user.get("rol") == "dueno":
+            return True
+
+        permissions = user.get(
+            "permisos",
+            {}
+        )
+
+        return bool(
+
+            permissions.get(
+                "puede_configurar",
+                0
+            )
+
+            or
+
+            permissions.get(
+                "puede_administrar_compras",
+                0
+            )
+
+        )
                 
     @staticmethod
     def save_order(
@@ -31,8 +69,15 @@ class PurchaseService:
         provider_id,
         estado,
         observaciones,
-        order_lines
+        order_lines,
+        warehouse_id=None
     ):
+        if not PurchaseService.can_manage_purchases(
+            user
+        ):
+            raise PermissionError(
+                "No posee permisos para administrar compras."
+            )
 
         total = sum(
             line["total"]
@@ -76,8 +121,10 @@ class PurchaseService:
                     "estado": estado,
                     "observaciones": observaciones,
                     "usuario_id": user["id"],
+                    "warehouse_id": warehouse_id,
                     "total": total
                 }
+
             )
 
             for line in order_lines:
@@ -103,7 +150,7 @@ class PurchaseService:
             campo="estado",
             valor_anterior="",
             valor_nuevo=estado,
-            detalle=f"Total $ {total:.2f}"
+            detalle=f"Total {format_money(total)}"
         )
 
         return order_id
@@ -115,6 +162,12 @@ class PurchaseService:
         updates,
         observations=""
     ):
+        if not PurchaseService.can_manage_purchases(
+            user
+        ):
+            raise PermissionError(
+                "No posee permisos para recepcionar compras."
+            )
         result = (
             PurchaseRepository.receive_order_transaction(
                 user,
@@ -168,6 +221,12 @@ class PurchaseService:
         
     @staticmethod
     def cancel_order(user, order_id):
+        if not PurchaseService.can_manage_purchases(
+            user
+        ):
+            raise PermissionError(
+                "No posee permisos para cancelar compras."
+            )
 
         order = PurchaseRepository.get_order_status(
             order_id

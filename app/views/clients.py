@@ -4,37 +4,93 @@ from app.services.client_service import ClientService
 from app.services.audit_service import AuditService
 
 class ClientsView(ctk.CTkFrame):
+
     def __init__(self, master, current_user):
-        super().__init__(master, fg_color="transparent")
+
+        super().__init__(
+            master,
+            fg_color="transparent"
+        )
+
         self.user = current_user
         self.selected_id = None
 
         ctk.CTkLabel(
             self,
             text="Clientes",
-            font=ctk.CTkFont(size=30, weight="bold")
-        ).pack(anchor="w", pady=(0,10))
+            font=ctk.CTkFont(
+                size=30,
+                weight="bold"
+            )
+        ).pack(
+            anchor="w",
+            pady=(0, 10)
+        )
 
-        body = ctk.CTkFrame(self, fg_color="transparent")
-        body.pack(fill="both", expand=True)
-        body.grid_columnconfigure((0,1), weight=1)
-        body.grid_rowconfigure(0, weight=1)
+        body = ctk.CTkFrame(
+            self,
+            fg_color="transparent"
+        )
 
-        form = ctk.CTkScrollableFrame(body, corner_radius=16)
-        form.grid(row=0, column=0, sticky="nsew", padx=(0,8))
+        body.pack(
+            fill="both",
+            expand=True
+        )
+
+        body.grid_columnconfigure(
+            (0, 1),
+            weight=1
+        )
+
+        body.grid_rowconfigure(
+            0,
+            weight=1
+        )
+
+        form = ctk.CTkScrollableFrame(
+            body,
+            corner_radius=16
+        )
+
+        form.grid(
+            row=0,
+            column=0,
+            sticky="nsew",
+            padx=(0, 8)
+        )
 
         ctk.CTkLabel(
             form,
             text="Ficha de cliente",
-            font=ctk.CTkFont(size=20, weight="bold")
-        ).pack(anchor="w", padx=14, pady=(14,10))
+            font=ctk.CTkFont(
+                size=20,
+                weight="bold"
+            )
+        ).pack(
+            anchor="w",
+            padx=14,
+            pady=(14, 10)
+        )
 
         self.fields = {}
 
         def field(label, key):
-            ctk.CTkLabel(form, text=label).pack(anchor="w", padx=14, pady=(7,3))
+            ctk.CTkLabel(
+                form,
+                text=label
+            ).pack(
+                anchor="w",
+                padx=14,
+                pady=(7, 3)
+            )
+
             e = ctk.CTkEntry(form)
-            e.pack(fill="x", padx=14)
+
+            e.pack(
+                fill="x",
+                padx=14
+            )
+
             self.fields[key] = e
 
         field("Nombre / Razón social", "nombre")
@@ -43,46 +99,151 @@ class ClientsView(ctk.CTkFrame):
         field("DNI / CUIT", "dni_cuit")
         field("Dirección", "direccion")
 
-        ctk.CTkLabel(form, text="Observaciones").pack(anchor="w", padx=14, pady=(7,3))
-        self.notes = ctk.CTkTextbox(form, height=100)
-        self.notes.pack(fill="x", padx=14)
+        ctk.CTkLabel(
+            form,
+            text="Observaciones"
+        ).pack(
+            anchor="w",
+            padx=14,
+            pady=(7, 3)
+        )
 
-        buttons = ctk.CTkFrame(form, fg_color="transparent")
-        buttons.pack(fill="x", padx=14, pady=14)
+        self.notes = ctk.CTkTextbox(
+            form,
+            height=100
+        )
 
-        # Use fixed, evenly spaced buttons so all are visible ergonomically
+        self.notes.pack(
+            fill="x",
+            padx=14
+        )
+
+        buttons = ctk.CTkFrame(
+            form,
+            fg_color="transparent"
+        )
+
+        buttons.pack(
+            fill="x",
+            padx=14,
+            pady=14
+        )
+
         btn_defs = [
             ("Guardar", self.save),
             ("Nuevo", self.clear),
             ("Desactivar", lambda: self.set_active(False)),
             ("Reactivar", lambda: self.set_active(True)),
         ]
-        for i, (txt, cmd) in enumerate(btn_defs):
-            ctk.CTkButton(buttons, text=txt, width=100, command=cmd).pack(side="left", padx=(0 if i==0 else 6))
 
-        right = ctk.CTkFrame(body, corner_radius=16)
-        right.grid(row=0, column=1, sticky="nsew", padx=(8,0))
-        right.grid_rowconfigure(2, weight=1)
-        right.grid_columnconfigure(0, weight=1)
+        for i, (txt, cmd) in enumerate(btn_defs):
+            ctk.CTkButton(
+                buttons,
+                text=txt,
+                width=100,
+                command=cmd
+            ).pack(
+                side="left",
+                padx=(0 if i == 0 else 6)
+            )
+
+        right = ctk.CTkFrame(
+            body,
+            corner_radius=16
+        )
+
+        right.grid(
+            row=0,
+            column=1,
+            sticky="nsew",
+            padx=(8, 0)
+        )
+
+        right.grid_rowconfigure(
+            2,
+            weight=1
+        )
+
+        right.grid_columnconfigure(
+            0,
+            weight=1
+        )
 
         ctk.CTkLabel(
             right,
             text="Listado de clientes",
-            font=ctk.CTkFont(size=20, weight="bold")
-        ).grid(row=0,column=0,sticky="w",padx=14,pady=(14,10))
+            font=ctk.CTkFont(
+                size=20,
+                weight="bold"
+            )
+        ).grid(
+            row=0,
+            column=0,
+            sticky="w",
+            padx=14,
+            pady=(14, 10)
+        )
 
         self.search = ctk.CTkEntry(
             right,
             placeholder_text="Buscar por nombre, teléfono o DNI/CUIT"
         )
-        self.search.grid(row=1,column=0,sticky="ew",padx=14,pady=(0,8))
-        self.search.bind("<KeyRelease>", lambda e:self.refresh())
+
+        self.search.grid(
+            row=1,
+            column=0,
+            sticky="ew",
+            padx=14,
+            pady=(0, 8)
+        )
+
+        self.search.bind(
+            "<KeyRelease>",
+            lambda e: self.refresh()
+        )
 
         self.box = ctk.CTkTextbox(right)
-        self.box.grid(row=2,column=0,sticky="nsew",padx=14,pady=(0,14))
-        self.box.bind("<Button-1>", self.select_line)
+
+        self.box.grid(
+            row=2,
+            column=0,
+            sticky="nsew",
+            padx=14,
+            pady=(0, 14)
+        )
+
+        self.box.bind(
+            "<Button-1>",
+            self.select_line
+        )
 
         self.refresh()
+
+    def can_manage_clients(self):
+
+        if self.user.get("rol") == "dueno":
+            return True
+
+        permissions = self.user.get(
+            "permisos",
+            {}
+        )
+
+        return bool(
+
+            permissions.get(
+                "puede_configurar",
+                0
+            )
+
+            or
+
+            permissions.get(
+                "puede_administrar_clientes",
+                0
+            )
+
+        )
 
     def refresh(self):
         q = self.search.get().strip() if hasattr(self, "search") else ""
@@ -130,6 +291,14 @@ class ClientsView(ctk.CTkFrame):
         self.notes.insert("1.0", r["observaciones"] or "")
 
     def save(self):
+        if not self.can_manage_clients():
+
+            messagebox.showerror(
+                "Sin permiso",
+                "No tenés permiso para administrar clientes."
+            )
+
+            return
         name = self.fields["nombre"].get().strip()
         if not name:
             messagebox.showwarning("Nombre","Ingresá el nombre del cliente.")
@@ -150,6 +319,7 @@ class ClientsView(ctk.CTkFrame):
         if self.selected_id:
 
             ClientService.update(
+                self.user,
                 self.selected_id,
                 data
             )
@@ -158,7 +328,10 @@ class ClientsView(ctk.CTkFrame):
 
         else:
 
-            ClientService.create(data)
+            ClientService.create(
+                self.user,
+                data
+            )
 
             action = "CREAR_CLIENTE"
 
@@ -174,6 +347,15 @@ class ClientsView(ctk.CTkFrame):
         self.refresh()
 
     def set_active(self, active):
+        
+        if not self.can_manage_clients():
+
+            messagebox.showerror(
+                "Sin permiso",
+                "No tenés permiso para administrar clientes."
+            )
+
+            return
 
         if not self.selected_id:
 
@@ -189,6 +371,7 @@ class ClientsView(ctk.CTkFrame):
         )
 
         ClientService.set_active(
+            self.user,
             self.selected_id,
             active
         )

@@ -2,6 +2,51 @@ from app.repositories.product_repository import ProductRepository
 
 
 class ProductService:
+    @staticmethod
+    def calculate_public_price(cost, profit_percentage):
+        cost = float(cost)
+        profit_percentage = float(profit_percentage)
+
+        if cost < 0:
+            raise ValueError(
+                "El precio de costo no puede ser negativo."
+            )
+
+        if profit_percentage < 0:
+            raise ValueError(
+                "El porcentaje de ganancia no puede ser negativo."
+            )
+
+        return cost * (1 + profit_percentage / 100)
+    
+    @staticmethod
+    def calculate_profit_percentage(cost, public_price):
+        cost = float(cost)
+        public_price = float(public_price)
+
+        if cost <= 0:
+            return 0
+
+        return ((public_price - cost) / cost) * 100
+
+    @staticmethod
+    def can_edit_products(user):
+
+        if not user:
+            return False
+
+        if user.get("rol") == "dueno":
+            return True
+
+        return bool(
+            user.get(
+                "permisos",
+                {}
+            ).get(
+                "puede_editar_productos",
+                0
+            )
+        )
 
     @staticmethod
     def get_all():
@@ -47,7 +92,18 @@ class ProductService:
         return ProductRepository.exists_barcode(barcode)
         
     @staticmethod
-    def create_product(data):
+    def create_product(
+        user,
+        data
+    ):
+
+        if not ProductService.can_edit_products(
+            user
+        ):
+            raise PermissionError(
+                "No posee permisos para crear productos."
+            )
+
         return ProductRepository.create(data)
         
     @staticmethod
@@ -65,15 +121,49 @@ class ProductService:
 
 
     @staticmethod
-    def validate_stock(product_id, quantity):
+    def validate_stock(
+        product_id,
+        quantity,
+        warehouse_id=None
+    ):
 
-        product = ProductService.get_stock_product(product_id)
+        product = ProductService.get_stock_product(
+            product_id
+        )
+
         requested = float(quantity)
-        stock = float(product["stock"]) if product else 0.0
+
+        stock = 0.0
+
+        if product:
+
+            from app.services.warehouse_service import (
+                WarehouseService
+            )
+
+            if warehouse_id is None:
+
+                main_warehouse = (
+                    WarehouseService.get_main()
+                )
+
+                warehouse_id = (
+                    main_warehouse["id"]
+                )
+
+            stock = WarehouseService.get_stock(
+                warehouse_id,
+                WarehouseService.ENTITY_PRODUCT,
+                product_id
+            )
 
         return {
-            "available": product is not None and requested <= stock,
+            "available":
+                product is not None
+                and requested <= stock,
+
             "stock": stock,
+
             "requested": requested
         }
         
@@ -105,19 +195,56 @@ class ProductService:
 
     @staticmethod
     def update_product(
+        user,
         product_id,
         data
     ):
+
+        if not ProductService.can_edit_products(
+            user
+        ):
+            raise PermissionError(
+                "No posee permisos para modificar productos."
+            )
+
         ProductRepository.update_product(
             product_id,
             data
         )
 
     @staticmethod
+    def can_edit_stock(user):
+
+        if not user:
+            return False
+
+        if user.get("rol") == "dueno":
+            return True
+
+        return bool(
+            user.get(
+                "permisos",
+                {}
+            ).get(
+                "puede_editar_stock",
+                0
+            )
+        )
+
+    @staticmethod
     def set_active(
+        user,
         product_id,
         active
     ):
+
+        if not ProductService.can_edit_products(
+            user
+        ):
+            raise PermissionError(
+                "No posee permisos para activar o desactivar productos."
+            )
+
         ProductRepository.set_active(
             product_id,
             active
@@ -162,5 +289,11 @@ class ProductService:
         )
                 
     @staticmethod
-    def search_sales_products(search_text=""):
-        return ProductRepository.search_sales_products(search_text)
+    def search_sales_products(
+        search_text="",
+        warehouse_id=None
+    ):
+        return ProductRepository.search_sales_products(
+            search_text,
+            warehouse_id
+        )

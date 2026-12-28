@@ -1,4 +1,11 @@
 from app.database import get_connection
+from app.utils.formatters import format_money
+from app.repositories.warehouse_repository import (
+    WarehouseRepository
+)
+from app.services.warehouse_reconciliation_service import (
+    WarehouseReconciliationService
+)
 
 class SalesRepository:
 
@@ -11,12 +18,18 @@ class SalesRepository:
         with get_connection() as conn:
             row = conn.execute(
                 """
-                SELECT *
-                FROM ventas
-                WHERE id = ?
+                SELECT
+                    v.*,
+                    d.codigo AS warehouse_codigo,
+                    d.nombre AS warehouse_nombre
+                FROM ventas v
+                LEFT JOIN depositos d
+                    ON d.id = v.warehouse_id
+                WHERE v.id = ?
                 """,
                 (sale_id,)
             ).fetchone()
+
 
             return dict(row) if row else None
 
@@ -135,7 +148,7 @@ class SalesRepository:
         terminal
     ):
         with get_connection() as conn:
-            conn.execute(
+            cursor = conn.execute(
                 """
                 UPDATE tickets_emitidos
                 SET tipo='no_fiscal',
@@ -149,6 +162,64 @@ class SalesRepository:
                     numero
                 )
             )
+            if cursor.rowcount == 0:
+                sale = conn.execute(
+                    "SELECT id FROM ventas WHERE numero=?",
+                    (numero,)
+                ).fetchone()
+                if sale:
+                    conn.execute(
+                        """
+                        INSERT INTO tickets_emitidos(
+                            venta_id,
+                            numero_venta,
+                            tipo,
+                            impreso,
+                            fecha_impresion,
+                            terminal
+                        )
+                        VALUES(?, ?, 'no_fiscal', 1, CURRENT_TIMESTAMP, ?)
+                        """,
+                        (
+                            sale["id"],
+                            numero,
+                            terminal
+                        )
+                    )
+
+    @staticmethod
+    def set_non_fiscal_ticket_type(numero):
+        with get_connection() as conn:
+            cursor = conn.execute(
+                """
+                UPDATE tickets_emitidos
+                SET tipo='no_fiscal'
+                WHERE numero_venta=?
+                """,
+                (numero,)
+            )
+            if cursor.rowcount == 0:
+                sale = conn.execute(
+                    "SELECT id FROM ventas WHERE numero=?",
+                    (numero,)
+                ).fetchone()
+                if sale:
+                    conn.execute(
+                        """
+                        INSERT INTO tickets_emitidos(
+                            venta_id,
+                            numero_venta,
+                            tipo,
+                            impreso,
+                            terminal
+                        )
+                        VALUES(?, ?, 'no_fiscal', 0, '')
+                        """,
+                        (
+                            sale["id"],
+                            numero
+                        )
+                    )
 
     @staticmethod
     def mark_fiscal_pending(
@@ -249,7 +320,8 @@ class SalesRepository:
             conn.execute(
                 """
                 UPDATE tickets_emitidos
-                SET impreso=1,
+                SET tipo='no_fiscal',
+                    impreso=1,
                     fecha_impresion=CURRENT_TIMESTAMP,
                     terminal=?
                 WHERE id=?
@@ -397,7 +469,8 @@ class SalesRepository:
         usuario_id,
         cliente_id,
         total,
-        medio
+        medio,
+        warehouse_id
     ):
         cur = conn.execute(
             """
@@ -408,9 +481,10 @@ class SalesRepository:
                 total,
                 forma_pago,
                 estado,
-                estado_facturacion
+                estado_facturacion,
+                warehouse_id
             )
-            VALUES(?,?,?,?,?,?,?)
+            VALUES(?,?,?,?,?,?,?,?)
             """,
             (
                 numero,
@@ -419,10 +493,10 @@ class SalesRepository:
                 total,
                 medio,
                 "finalizada",
-                "sin_facturar"
+                "sin_facturar",
+                warehouse_id
             )
         )
-
         return cur.lastrowid
 
 
@@ -432,7 +506,8 @@ class SalesRepository:
         venta_id,
         item
     ):
-        conn.execute(
+
+        cur = conn.execute(
             """
             INSERT INTO detalle_ventas(
                 venta_id,
@@ -460,23 +535,33 @@ class SalesRepository:
             )
         )
 
+        return cur.lastrowid
+
 
     @staticmethod
     def update_product_stock(
         conn,
         product_id,
-        quantity
+        quantity,
+        reference="",
+        user="",
+        warehouse_id=None
     ):
-        conn.execute(
-            """
-            UPDATE productos
-            SET stock = stock - ?
-            WHERE id = ?
-            """,
-            (
-                quantity,
-                product_id
-            )
+        if warehouse_id is None:
+            warehouse_id = WarehouseRepository.get_main_tx(
+                conn
+            )["id"]
+
+        WarehouseRepository.decrease_stock_tx(
+            conn=conn,
+            warehouse_id=warehouse_id,
+            entity_type="PRODUCT",
+            entity_id=product_id,
+            quantity=quantity,
+            movement_type="VENTA",
+            reference=reference,
+            observation="Salida por venta",
+            user=user
         )
 
 
@@ -556,7 +641,7 @@ class SalesRepository:
         usuario_id,
         numero,
         medio,
-        total
+        importe_cobrado
     ):
         conn.execute(
             """
@@ -576,7 +661,7 @@ class SalesRepository:
                 "ingreso",
                 f"Venta {numero}",
                 medio,
-                total
+                importe_cobrado
             )
         )
 
@@ -610,7 +695,7 @@ class SalesRepository:
                 0,
                 terminal,
                 usuario_id,
-                f"Venta N° {numero} | Total ${total:.2f}"
+                f"Venta N° {numero} | Total {format_money(total)}"
             )
         )
         
@@ -636,12 +721,24 @@ class SalesRepository:
         medio,
         total,
         caja,
-        terminal_nombre
+        terminal_nombre,
+        warehouse_id
     ):
+        WarehouseReconciliationService.assert_reconciled()
 
         with get_connection() as conn:
 
             try:
+                conn.execute("BEGIN IMMEDIATE")
+                warehouse = WarehouseRepository.get_by_id(
+                    warehouse_id
+                )
+
+                if not warehouse:
+                    raise ValueError(
+                        "Depósito no encontrado."
+                    )
+
 
                 requested_stock = {}
 
@@ -661,14 +758,25 @@ class SalesRepository:
 
                 for product_id, quantity in requested_stock.items():
 
-                    stock = SalesRepository.get_product_stock(
-                        product_id
+                    stock_record = (
+                        WarehouseRepository._get_stock_record_tx(
+                            conn,
+                            warehouse["id"],
+                            "PRODUCT",
+                            product_id
+                        )
+                    )
+                    stock = (
+                        float(stock_record["cantidad"])
+                        if stock_record
+                        else 0.0
                     )
 
-                    if stock is None or quantity > stock:
+                    if quantity > stock:
 
                         raise ValueError(
-                            "No hay stock suficiente para la venta."
+                            "No hay stock suficiente en "
+                            f"{warehouse['nombre']} para la venta."
                         )
 
                 venta_id = (
@@ -678,16 +786,23 @@ class SalesRepository:
                         user["id"],
                         client_id,
                         total,
-                        medio
+                        medio,
+                        warehouse_id
                     )
+                )
+
+                from app.repositories.lot_repository import (
+                    LotRepository
                 )
 
                 for item in cart:
 
-                    SalesRepository.create_sale_detail(
-                        conn,
-                        venta_id,
-                        item
+                    detail_id = (
+                        SalesRepository.create_sale_detail(
+                            conn,
+                            venta_id,
+                            item
+                        )
                     )
 
                     if item["producto_id"]:
@@ -695,8 +810,44 @@ class SalesRepository:
                         SalesRepository.update_product_stock(
                             conn,
                             item["producto_id"],
-                            item["cantidad"]
+                            item["cantidad"],
+                            reference=f"VENTA-{venta_id}",
+                            user=user["usuario"],
+                            warehouse_id=warehouse["id"]
                         )
+
+                        lot = (
+                            LotRepository.get_available_lot(
+                                item["producto_id"]
+                            )
+                        )
+
+                        if lot:
+
+                            LotRepository.consume_stock(
+                                conn,
+                                lot["id"],
+                                item["cantidad"]
+                            )
+
+                            LotRepository.register_sale_traceability(
+                                conn=conn,
+                                lot_id=lot["id"],
+                                venta_id=venta_id,
+                                detalle_venta_id=detail_id,
+                                cliente_id=client_id,
+                                cantidad=item["cantidad"]
+                            )
+
+                            LotRepository.register_movement(
+                                conn,
+                                lot["id"],
+                                "VENTA",
+                                item["cantidad"],
+                                reference=f"VENTA-{venta_id}",
+                                observation="Consumo por venta",
+                                user=user["usuario"]
+                            )
 
                     else:
 
@@ -715,13 +866,18 @@ class SalesRepository:
                         payment
                     )
 
+                importe_cobrado = sum(
+                    p.get("importe", 0)
+                    for p in payments
+                )
+
                 SalesRepository.create_cash_movement(
                     conn,
                     caja["id"],
                     user["id"],
                     numero,
                     medio,
-                    total
+                    importe_cobrado
                 )
 
                 SalesRepository.create_ticket(
@@ -748,7 +904,7 @@ class SalesRepository:
 
         with get_connection() as conn:
 
-            return conn.execute(
+            rows = conn.execute(
                 """
                 SELECT
                     v.id,
@@ -756,11 +912,17 @@ class SalesRepository:
                     v.fecha,
                     v.total,
                     v.forma_pago,
+                    v.estado,
+                    v.warehouse_id,
+                    d.codigo AS warehouse_codigo,
+                    d.nombre AS warehouse_nombre,
                     u.usuario,
                     u.nombre usuario_nombre
                 FROM ventas v
                 LEFT JOIN usuarios u
-                    ON u.id=v.usuario_id
+                    ON u.id = v.usuario_id
+                LEFT JOIN depositos d
+                    ON d.id = v.warehouse_id
                 WHERE
                     CAST(v.numero AS TEXT) LIKE ?
                     OR COALESCE(u.usuario,'') LIKE ?
@@ -774,6 +936,11 @@ class SalesRepository:
                 )
             ).fetchall()
 
+            return [
+                dict(r)
+                for r in rows
+            ]
+
 
     @staticmethod
     def get_sale_items(sale_id):
@@ -783,17 +950,403 @@ class SalesRepository:
             return conn.execute(
                 """
                 SELECT
+                    id,
+                    producto_id,
                     descripcion,
                     cantidad,
                     unidad,
                     precio_unitario,
-                    subtotal
+                    subtotal,
+                    codigo_barras,
+                    temporal
                 FROM detalle_ventas
                 WHERE venta_id=?
                 ORDER BY id
                 """,
                 (sale_id,)
             ).fetchall()
+
+    @staticmethod
+    def adjust_sale_item(detail_id, new_quantity, reason="Ajuste manual desde historial"):
+        with get_connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            sale = conn.execute(
+                """
+                SELECT
+                    warehouse_id
+                FROM ventas
+                WHERE id = (
+                    SELECT venta_id
+                    FROM detalle_ventas
+                    WHERE id = ?
+                )
+                """,
+                (detail_id,)
+            ).fetchone()
+
+            if (
+                not sale
+                or
+                sale["warehouse_id"] is None
+            ):
+                raise ValueError(
+                    "La venta no posee depósito asociado."
+                )
+
+            warehouse = (
+                WarehouseRepository
+                ._get_warehouse_tx(
+                    conn,
+                    sale["warehouse_id"]
+                )
+            )
+
+            if not warehouse:
+                raise ValueError(
+                    "Depósito de la venta inexistente."
+                )
+            detail = conn.execute(
+                """
+                SELECT
+                    d.*,
+                    v.id as sale_id,
+                    v.total as sale_total
+                FROM detalle_ventas d
+                JOIN ventas v ON v.id = d.venta_id
+                WHERE d.id = ?
+                """,
+                (detail_id,)
+            ).fetchone()
+
+            if not detail:
+                raise ValueError("No existe la línea de venta seleccionada")
+
+            old_quantity = float(detail["cantidad"])
+            new_quantity = float(new_quantity)
+
+            if new_quantity < 0:
+                raise ValueError("La cantidad no puede ser negativa")
+
+            delta = old_quantity - new_quantity
+
+            if detail["producto_id"]:
+                if delta > 0:
+                    WarehouseRepository.increase_stock_tx(
+                        conn=conn,
+                        warehouse_id=warehouse["id"],
+                        entity_type="PRODUCT",
+                        entity_id=detail["producto_id"],
+                        quantity=delta,
+                        movement_type="AJUSTE_VENTA_ENTRADA",
+                        reference=f"VENTA-{detail['sale_id']}",
+                        observation=reason,
+                        user="Sistema"
+                    )
+                elif delta < 0:
+                    WarehouseRepository.decrease_stock_tx(
+                        conn=conn,
+                        warehouse_id=warehouse["id"],
+                        entity_type="PRODUCT",
+                        entity_id=detail["producto_id"],
+                        quantity=-delta,
+                        movement_type="AJUSTE_VENTA_SALIDA",
+                        reference=f"VENTA-{detail['sale_id']}",
+                        observation=reason,
+                        user="Sistema"
+                    )
+
+                trace_rows = conn.execute(
+                    """
+                    SELECT lote_id, cantidad
+                    FROM trazabilidad_ventas
+                    WHERE detalle_venta_id = ?
+                    """,
+                    (detail_id,)
+                ).fetchall()
+
+                for trace in trace_rows:
+                    if delta > 0:
+                        conn.execute(
+                            """
+                            UPDATE lotes
+                            SET stock_disponible = stock_disponible + ?
+                            WHERE id = ?
+                            """,
+                            (delta, trace["lote_id"])
+                        )
+                        conn.execute(
+                            """
+                            INSERT INTO movimientos_lote(
+                                lote_id,
+                                tipo,
+                                cantidad,
+                                referencia,
+                                observacion,
+                                usuario
+                            )
+                            VALUES(?,?,?,?,?,?)
+                            """,
+                            (
+                                trace["lote_id"],
+                                "AJUSTE_VENTA",
+                                delta,
+                                f"VENTA-{detail['sale_id']}",
+                                reason,
+                                "Sistema"
+                            )
+                        )
+                    elif delta < 0:
+                        conn.execute(
+                            """
+                            UPDATE lotes
+                            SET stock_disponible = stock_disponible - ?
+                            WHERE id = ?
+                            """,
+                            (-delta, trace["lote_id"])
+                        )
+                        conn.execute(
+                            """
+                            INSERT INTO movimientos_lote(
+                                lote_id,
+                                tipo,
+                                cantidad,
+                                referencia,
+                                observacion,
+                                usuario
+                            )
+                            VALUES(?,?,?,?,?,?)
+                            """,
+                            (
+                                trace["lote_id"],
+                                "AJUSTE_VENTA",
+                                -delta,
+                                f"VENTA-{detail['sale_id']}",
+                                reason,
+                                "Sistema"
+                            )
+                        )
+
+            if new_quantity == 0:
+                conn.execute(
+                    """
+                    DELETE FROM trazabilidad_ventas
+                    WHERE detalle_venta_id = ?
+                    """,
+                    (detail_id,)
+                )
+                conn.execute(
+                    """
+                    DELETE FROM detalle_ventas
+                    WHERE id = ?
+                    """,
+                    (detail_id,)
+                )
+            else:
+                new_subtotal = float(detail["precio_unitario"]) * new_quantity
+                conn.execute(
+                    """
+                    UPDATE detalle_ventas
+                    SET cantidad = ?, subtotal = ?
+                    WHERE id = ?
+                    """,
+                    (new_quantity, new_subtotal, detail_id)
+                )
+
+                trace_rows = conn.execute(
+                    """
+                    SELECT lote_id, cantidad
+                    FROM trazabilidad_ventas
+                    WHERE detalle_venta_id = ?
+                    """,
+                    (detail_id,)
+                ).fetchall()
+
+                if trace_rows:
+                    total_trace = sum(float(r["cantidad"]) for r in trace_rows)
+                    if total_trace != new_quantity:
+                        for trace in trace_rows:
+                            conn.execute(
+                                """
+                                UPDATE trazabilidad_ventas
+                                SET cantidad = ?
+                                WHERE lote_id = ? AND detalle_venta_id = ?
+                                """,
+                                (new_quantity, trace["lote_id"], detail_id)
+                            )
+                            break
+
+            remaining_total = conn.execute(
+                """
+                SELECT COALESCE(SUM(subtotal),0) AS total
+                FROM detalle_ventas
+                WHERE venta_id = ?
+                """,
+                (detail["sale_id"],)
+            ).fetchone()["total"]
+
+            conn.execute(
+                """
+                UPDATE ventas
+                SET total = ?
+                WHERE id = ?
+                """,
+                (remaining_total, detail["sale_id"])
+            )
+
+            conn.commit()
+            return True
+
+    @staticmethod
+    def cancel_sale_and_restock(sale_id, reason="Anulación manual desde historial"):
+        with get_connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            sale = conn.execute(
+                """
+                SELECT
+                    id,
+                    warehouse_id
+                FROM ventas
+                WHERE id = ?
+                """,
+                (sale_id,)
+            ).fetchone()
+
+            if not sale:
+                raise ValueError(
+                    "La venta no existe."
+                )
+
+            if sale["warehouse_id"] is None:
+                raise ValueError(
+                    "La venta no posee depósito asociado."
+                )
+
+            warehouse = (
+                WarehouseRepository
+                ._get_warehouse_tx(
+                    conn,
+                    sale["warehouse_id"]
+                )
+            )
+
+            if not warehouse:
+                raise ValueError(
+                    "Depósito origen inexistente."
+                )
+            items = conn.execute(
+                """
+                SELECT
+                    d.id,
+                    d.producto_id,
+                    d.descripcion,
+                    d.cantidad,
+                    d.unidad,
+                    d.precio_unitario,
+                    d.subtotal
+                FROM detalle_ventas d
+                WHERE d.venta_id = ?
+                ORDER BY d.id
+                """,
+                (sale_id,)
+            ).fetchall()
+
+            for item in items:
+                if item["producto_id"]:
+                    WarehouseRepository.increase_stock_tx(
+                        conn=conn,
+                        warehouse_id=warehouse["id"],
+                        entity_type="PRODUCT",
+                        entity_id=item["producto_id"],
+                        quantity=item["cantidad"],
+                        movement_type="ANULACION_VENTA",
+                        reference=f"VENTA-{sale_id}",
+                        observation=reason,
+                        user="Sistema"
+                    )
+
+                    trace_rows = conn.execute(
+                        """
+                        SELECT lote_id, cantidad
+                        FROM trazabilidad_ventas
+                        WHERE detalle_venta_id = ?
+                        """,
+                        (item["id"],)
+                    ).fetchall()
+
+                    for trace in trace_rows:
+                        conn.execute(
+                            """
+                            UPDATE lotes
+                            SET stock_disponible = stock_disponible + ?
+                            WHERE id = ?
+                            """,
+                            (trace["cantidad"], trace["lote_id"])
+                        )
+                        conn.execute(
+                            """
+                            INSERT INTO movimientos_lote(
+                                lote_id,
+                                tipo,
+                                cantidad,
+                                referencia,
+                                observacion,
+                                usuario
+                            )
+                            VALUES(?,?,?,?,?,?)
+                            """,
+                            (
+                                trace["lote_id"],
+                                "DEVOLUCION_VENTA",
+                                trace["cantidad"],
+                                f"VENTA-{sale_id}",
+                                reason,
+                                "Sistema"
+                            )
+                        )
+
+                    conn.execute(
+                        """
+                        DELETE FROM trazabilidad_ventas
+                        WHERE detalle_venta_id = ?
+                        """,
+                        (item["id"],)
+                    )
+
+            conn.execute(
+                """
+                UPDATE ventas
+                SET estado = 'anulada'
+                WHERE id = ?
+                """,
+                (sale_id,)
+            )
+
+            conn.execute(
+                """
+                DELETE FROM pagos_venta
+                WHERE venta_id = ?
+                """,
+                (sale_id,)
+            )
+
+            conn.execute(
+                """
+                DELETE FROM tickets_emitidos
+                WHERE venta_id = ?
+                """,
+                (sale_id,)
+            )
+
+            conn.execute(
+                """
+                DELETE FROM detalle_ventas
+                WHERE venta_id = ?
+                """,
+                (sale_id,)
+            )
+
+            conn.commit()
+            return True
 
 
     @staticmethod

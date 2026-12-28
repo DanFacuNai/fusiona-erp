@@ -63,17 +63,34 @@ class AccountsView(ctk.CTkFrame):
             font=ctk.CTkFont(size=17, weight="bold")
         ).pack(anchor="w", pady=(8,4))
 
-        self.perm_user = ctk.CTkEntry(self, placeholder_text="Usuario exacto")
+        self.perm_user = ctk.CTkEntry(
+            self,
+            placeholder_text="Seleccione un usuario del listado"
+        )
+        self.perm_user.bind(
+            "<FocusOut>",
+            lambda e: self.load_permissions()
+        )
         self.perm_user.pack(fill="x", pady=(0,6))
 
         self.perm_checks = {}
         for label, key in [
-            ("Puede configurar", "puede_configurar"),
+
+            ("Puede configurar (LEGACY)", "puede_configurar"),
+
             ("Puede editar productos", "puede_editar_productos"),
             ("Puede editar stock", "puede_editar_stock"),
             ("Puede ver movimientos", "puede_ver_movimientos"),
             ("Puede abrir/cerrar caja", "puede_abrir_cerrar_caja"),
             ("Puede registrar egresos", "puede_registrar_egresos"),
+
+            ("Administrar clientes", "puede_administrar_clientes"),
+            ("Administrar proveedores", "puede_administrar_proveedores"),
+            ("Administrar compras", "puede_administrar_compras"),
+            ("Administrar cuentas corrientes", "puede_administrar_cuentas_corrientes"),
+            ("Administrar depósitos", "puede_administrar_depositos"),
+            ("Puede producir", "puede_producir"),
+
         ]:
             cb = ctk.CTkCheckBox(self, text=label)
             cb.pack(anchor="w", pady=2)
@@ -86,8 +103,24 @@ class AccountsView(ctk.CTkFrame):
         ).pack(anchor="w", pady=8)
 
         self.list = ctk.CTkTextbox(self)
-        self.list.pack(fill="both", expand=True)
+
+        self.list.pack(
+            fill="both",
+            expand=True
+        )
+
+        self.list.tag_config(
+            "selected",
+            background="#3b4a5a"
+        )
+
+        self.list.bind(
+            "<Button-1>",
+            self.select_user_from_list
+        )
+
         self.refresh()
+
 
     def update_toggle_button(self):
         if hasattr(self, "toggle_button") and self.toggle_button.winfo_exists():
@@ -148,6 +181,7 @@ class AccountsView(ctk.CTkFrame):
             )
 
             UserService.save_permissions(
+                self.current_user,
                 uid,
                 all_yes,
                 all_yes,
@@ -170,6 +204,63 @@ class AccountsView(ctk.CTkFrame):
         self.refresh()
         messagebox.showinfo("Usuario creado", f"Se creó la cuenta '{username}'.")
 
+    def select_user_from_list(
+        self,
+        event
+    ):
+
+        idx = self.list.index(
+            f"@{event.x},{event.y} linestart"
+        )
+
+        line = self.list.get(
+            idx,
+            f"{idx} lineend"
+        )
+
+        self.list.tag_remove(
+            "selected",
+            "1.0",
+            "end"
+        )
+
+        if "| Usuario:" not in line:
+            return
+
+        try:
+
+            username = (
+                line.split("| Usuario:")[1]
+                .split("|")[0]
+                .strip()
+            )
+
+        except Exception:
+            return
+
+        line_no = int(
+            float(idx)
+        )
+
+        self.list.tag_add(
+            "selected",
+            f"{line_no}.0",
+            f"{line_no}.end"
+        )
+
+        self.perm_user.delete(
+            0,
+            "end"
+        )
+
+        self.perm_user.insert(
+            0,
+            username
+        )
+
+        self.load_permissions()
+
+
     def refresh(self):
         rows = UserService.get_all()
 
@@ -183,6 +274,28 @@ class AccountsView(ctk.CTkFrame):
             )
         self.list.configure(state="disabled")
 
+    def load_permissions(self):
+        username = self.perm_user.get().strip()
+
+        if not username:
+            return
+
+        user_data = UserService.get_by_username(
+            username
+        )
+
+        if not user_data:
+            return
+
+        permissions = UserService.get_permissions(
+            user_data["id"]
+        )
+
+        for key, checkbox in self.perm_checks.items():
+            checkbox.deselect()
+
+            if permissions.get(key):
+                checkbox.select()
 
     def save_permissions(self):
         if self.current_user.get("rol") != "dueno":
@@ -204,12 +317,21 @@ class AccountsView(ctk.CTkFrame):
         values = [
             1 if self.perm_checks[key].get() else 0
             for key in [
+
                 "puede_configurar",
+
                 "puede_editar_productos",
                 "puede_editar_stock",
                 "puede_ver_movimientos",
                 "puede_abrir_cerrar_caja",
                 "puede_registrar_egresos",
+
+                "puede_administrar_clientes",
+                "puede_administrar_proveedores",
+                "puede_administrar_compras",
+                "puede_administrar_cuentas_corrientes",
+                "puede_administrar_depositos",
+                "puede_producir",
             ]
         ]
 
@@ -223,13 +345,24 @@ class AccountsView(ctk.CTkFrame):
             return
 
         UserService.save_permissions(
+            self.current_user,
+
             user_data["id"],
+
             values[0],
+
             values[1],
             values[2],
             values[3],
             values[4],
-            values[5]
+            values[5],
+
+            values[6],
+            values[7],
+            values[8],
+            values[9],
+            values[10],
+            values[11]
         )
 
         AuditService.log(

@@ -1,5 +1,6 @@
 from app.services.config_service import ConfigService
 from app.services.audit_service import AuditService
+from app.utils.formatters import format_money
 
 
 class SalesService:
@@ -38,6 +39,47 @@ class SalesService:
             numero,
             terminal
         )
+
+    @staticmethod
+    def set_non_fiscal_ticket_type(numero):
+        from app.repositories.sales_repository import SalesRepository
+
+        SalesRepository.set_non_fiscal_ticket_type(numero)
+
+    @staticmethod
+    def print_non_fiscal_ticket(
+        numero,
+        terminal,
+        ticket_id=None
+    ):
+        from app.repositories.sales_repository import SalesRepository
+        from app.services.printing_service import PrintingService
+
+        ticket_data = SalesRepository.get_ticket_data(numero)
+        if not ticket_data:
+            raise ValueError(f"No se encontraron los datos de la venta N° {numero}.")
+
+        store_name = ConfigService.get("nombre_comercio", "Mi Comercio")
+        mode = ConfigService.get("modo_impresora", PrintingService.MODE_COM)
+        payload = PrintingService.build_non_fiscal_ticket(
+            ticket_data,
+            numero=numero,
+            store_name=store_name,
+            mode=mode,
+            paper_width_mm=ConfigService.get("ancho_papel_impresora", "58")
+        )
+        PrintingService.send_to_printer(
+            mode,
+            payload,
+            windows_printer=ConfigService.get("impresora_windows", "").strip(),
+            com_port=ConfigService.get("com_impresora", "").strip(),
+            baud_rate=ConfigService.get("baud_impresora", "115200")
+        )
+
+        if ticket_id is None:
+            SalesRepository.mark_non_fiscal_ticket(numero, terminal)
+        else:
+            SalesRepository.reprint_ticket(ticket_id, terminal)
 
     @staticmethod
     def mark_fiscal_pending(
@@ -91,10 +133,12 @@ class SalesService:
         payments,
         medio,
         total,
-        caja
+        caja,
+        warehouse_id
     ):
-
-        from app.repositories.sales_repository import SalesRepository
+        from app.repositories.sales_repository import (
+            SalesRepository
+        )
 
         numero = SalesRepository.next_number()
 
@@ -111,7 +155,8 @@ class SalesService:
                 ConfigService.get(
                     "terminal_nombre",
                     "CAJA-1"
-                )
+                ),
+                warehouse_id
             )
         )
 
@@ -119,7 +164,7 @@ class SalesService:
             user,
             "FINALIZAR_VENTA",
             "Ventas",
-            f"Venta {numero} | ${total:.2f} | {medio}"
+            f"Venta {numero} | {format_money(total)} | {medio}"
         )
 
         return {
@@ -197,4 +242,73 @@ class SalesService:
 
         return SalesRepository.get_sale_payments(
             sale_id
+        )
+
+    @staticmethod
+    def cancel_sale_and_restock(
+        user,
+        sale_id,
+        reason="Anulación manual desde historial"
+    ):
+
+        if not SalesService.can_modify_sales(
+            user
+        ):
+            raise PermissionError(
+                "No posee permisos para anular ventas."
+            )
+
+        from app.repositories.sales_repository import (
+            SalesRepository
+        )
+
+        return SalesRepository.cancel_sale_and_restock(
+            sale_id,
+            reason
+        )
+
+    @staticmethod
+    def adjust_sale_item(
+        user,
+        detail_id,
+        new_quantity,
+        reason="Ajuste manual desde historial"
+    ):
+
+        if not SalesService.can_modify_sales(
+            user
+        ):
+            raise PermissionError(
+                "No posee permisos para modificar ventas."
+            )
+
+        from app.repositories.sales_repository import (
+            SalesRepository
+        )
+
+        return SalesRepository.adjust_sale_item(
+            detail_id,
+            new_quantity,
+            reason
+        )
+
+    @staticmethod
+    def can_modify_sales(user):
+
+        if not user:
+            return False
+
+        if user.get("rol") == "dueno":
+            return True
+
+        permissions = user.get(
+            "permisos",
+            {}
+        )
+
+        return bool(
+            permissions.get(
+                "puede_configurar",
+                0
+            )
         )

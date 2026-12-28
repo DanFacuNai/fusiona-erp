@@ -138,7 +138,11 @@ class ProductRepository:
             return dict(row) if row else None
 
     @staticmethod
-    def search_sales_products(search_text=""):
+    def search_sales_products(
+        search_text="",
+        warehouse_id=None
+    ):
+
         search_text = search_text.strip()
         pattern = f"%{search_text}%"
 
@@ -150,6 +154,28 @@ class ProductRepository:
                     nombre,
                     unidad,
                     precio_venta,
+                    COALESCE(
+                    (
+                        SELECT sd.cantidad
+                        FROM stock_deposito sd
+                        WHERE sd.producto_id = productos.id
+                        AND (
+                            ? IS NULL
+                            OR sd.deposito_id = ?
+                        )
+                        LIMIT 1
+                    ),
+                    0
+                    ) AS stock_deposito,
+
+                    COALESCE(
+                    (
+                        SELECT SUM(sd2.cantidad)
+                        FROM stock_deposito sd2
+                        WHERE sd2.producto_id = productos.id
+                    ),
+                    0
+                    ) AS stock_total,
                     codigo,
                     codigo_barras,
                     activo
@@ -161,7 +187,14 @@ class ProductRepository:
                 ORDER BY nombre
                 LIMIT 200
                 """,
-                (pattern, pattern, pattern, pattern)
+                (
+                    warehouse_id,
+                    warehouse_id,
+                    pattern,
+                    pattern,
+                    pattern,
+                    pattern
+                )
             ).fetchall()
 
         return [dict(r) for r in rows]
@@ -186,6 +219,7 @@ class ProductRepository:
                     nombre,
                     unidad,
                     precio_venta,
+                    precio_actualizado_en,
                     stock,
                     codigo,
                     codigo_barras,
@@ -198,7 +232,7 @@ class ProductRepository:
                     OR unidad LIKE ?
                 )
                 {active_clause}
-                ORDER BY activo DESC,nombre
+                ORDER BY id DESC
                 """,
                 (
                     f"%{search_text}%",
@@ -240,6 +274,7 @@ class ProductRepository:
                     unidad=?,
                     precio_compra=?,
                     precio_venta=?,
+                    precio_actualizado_en=CURRENT_TIMESTAMP,
                     stock_minimo=?,
                     notas=?
                 WHERE id=?
@@ -357,7 +392,7 @@ class ProductRepository:
                     OR unidad LIKE ?
                 )
                 {extra}
-                ORDER BY nombre
+                ORDER BY id DESC
                 """,
                 params
             ).fetchall()

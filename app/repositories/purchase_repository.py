@@ -1,4 +1,10 @@
 from app.database import get_connection
+from app.repositories.warehouse_repository import (
+    WarehouseRepository
+)
+from app.services.warehouse_reconciliation_service import (
+    WarehouseReconciliationService
+)
 
 
 class PurchaseRepository:
@@ -52,17 +58,19 @@ class PurchaseRepository:
                     estado,
                     observaciones,
                     usuario_id,
+                    warehouse_id,
                     total
                 )
-                VALUES (?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
             """, (
-                data["numero"],
-                data["proveedor_id"],
-                data.get("estado", "Borrador"),
-                data.get("observaciones", ""),
-                data["usuario_id"],
-                data.get("total", 0)
-            ))
+                    data["numero"],
+                    data["proveedor_id"],
+                    data.get("estado", "Borrador"),
+                    data.get("observaciones", ""),
+                    data["usuario_id"],
+                    data["warehouse_id"],
+                    data.get("total", 0)
+                ))
 
             return cur.lastrowid
 
@@ -704,18 +712,26 @@ class PurchaseRepository:
     def increase_product_stock_tx(
         conn,
         product_id,
-        quantity
+        quantity,
+        warehouse_id=None,
+        reference="",
+        user=""
     ):
-        conn.execute(
-            """
-            UPDATE productos
-            SET stock = stock + ?
-            WHERE id=?
-            """,
-            (
-                quantity,
-                product_id
-            )
+        if warehouse_id is None:
+            warehouse_id = WarehouseRepository.get_main_tx(
+                conn
+            )["id"]
+
+        WarehouseRepository.increase_stock_tx(
+            conn=conn,
+            warehouse_id=warehouse_id,
+            entity_type="PRODUCT",
+            entity_id=product_id,
+            quantity=quantity,
+            movement_type="RECEPCION_COMPRA",
+            reference=reference,
+            observation="Ingreso por recepción de compra",
+            user=user
         )
 
     @staticmethod
@@ -771,9 +787,13 @@ class PurchaseRepository:
         updates,
         observations=""
     ):
+        WarehouseReconciliationService.assert_reconciled()
+
         with get_connection() as conn:
 
             try:
+                conn.execute("BEGIN IMMEDIATE")
+                warehouse = WarehouseRepository.get_main_tx(conn)
 
                 total_received = 0.0
 
@@ -827,7 +847,10 @@ class PurchaseRepository:
                         PurchaseRepository.increase_product_stock_tx(
                             conn,
                             line["producto_id"],
-                            received
+                            received,
+                            warehouse_id=warehouse["id"],
+                            reference=f"OC-{order_id}",
+                            user=user.get("usuario", "")
                         )
 
                 PurchaseRepository.update_reception_total_tx(

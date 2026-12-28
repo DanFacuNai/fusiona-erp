@@ -169,7 +169,7 @@ class DashboardRepository:
                 """
             ).fetchone()["t"]
 
-            top = conn.execute(
+            stock_values = conn.execute(
                 """
                 SELECT
                     nombre,
@@ -177,7 +177,6 @@ class DashboardRepository:
                 FROM productos
                 WHERE activo=1
                 ORDER BY v DESC
-                LIMIT 5
                 """
             ).fetchall()
 
@@ -188,6 +187,6 @@ class DashboardRepository:
                         r["nombre"],
                         r["v"]
                     )
-                    for r in top
+                    for r in stock_values
                 ]
             )

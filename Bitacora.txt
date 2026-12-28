@@ -1259,3 +1259,4595 @@ BOM CERRADO
 PRODUCCIÓN OPERATIVA
 LOTES ABIERTO
 ==================================================
+
+==================================================
+ACTUALIZACIÓN DE CONTINUIDAD
+ONBOARDING V1.5
+FECHA: 12/09/2026
+==================================================
+
+OBJETIVO
+--------------------------------------------------
+Modernizar la Configuración Inicial mediante
+un asistente (Wizard) de tres pasos.
+
+ALCANCE
+--------------------------------------------------
+Paso 1
+Empresa
+
+Paso 2
+Administrador
+
+Paso 3
+Confirmación
+
+--------------------------------------------------
+TRABAJO COMPLETADO
+--------------------------------------------------
+
+✅ FORCE_SETUP implementado
+
+application.py
+
+FORCE_SETUP = True
+
+permite probar el asistente sin modificar
+usuarios ni base de datos.
+
+--------------------------------------------------
+
+✅ SetupService ampliado
+
+Ahora recibe:
+
+- company_name
+- company_cuit
+- username
+- nombre
+- password
+
+Además guarda:
+
+nombre_comercio
+cuit
+
+mediante ConfigService.
+
+--------------------------------------------------
+
+✅ FirstRunSetupView migrado a Wizard
+
+Implementado:
+
+Paso 1
+Datos de empresa
+
+Paso 2
+Administrador principal
+
+Paso 3
+Resumen
+
+--------------------------------------------------
+
+✅ Navegación entre pasos
+
+Implementado:
+
+Volver
+Siguiente
+Finalizar Configuración
+
+--------------------------------------------------
+
+ESTADO ACTUAL
+
+Paso 1
+🟢 Funcional
+
+Paso 2
+🟡 Ajustes UX pendientes
+
+Paso 3
+🟢 Funcional
+
+--------------------------------------------------
+
+HALLAZGOS ABIERTOS
+
+H-SETUP-001
+
+Layout vertical insuficiente.
+
+Actualmente:
+
+card.height = 540
+
+Impacto:
+
+Los botones inferiores del paso 2
+quedan ocultos.
+
+Estado:
+ABIERTO
+
+Prioridad:
+ALTA
+
+--------------------------------------------------
+
+H-SETUP-002
+
+Texto de requisitos demasiado extenso.
+
+Impacto:
+
+Empuja los botones fuera de la zona visible.
+
+Estado:
+ABIERTO
+
+Prioridad:
+MEDIA
+
+--------------------------------------------------
+
+DICTAMEN
+
+Estado:
+EN VALIDACIÓN
+
+Riesgo funcional:
+BAJO
+
+Riesgo UX:
+MEDIO
+
+Bloqueantes:
+Ninguno
+
+--------------------------------------------------
+
+PRÓXIMA SESIÓN
+
+1. Ajustar altura de card.
+2. Reacomodar requisitos.
+3. Validar placeholders.
+4. Validar persistencia ConfigService.
+5. Cierre oficial Wizard V1.5.
+
+==================================================
+AUDITOR FUSIONA ERP
+ONBOARDING V1.5 EN VALIDACIÓN
+==================================================
+
+==================================================
+ACTUALIZACIÓN DE AUDITORÍA
+FUSIONA 1.4.2
+INTEGRACIÓN PRODUCCIÓN - VENTAS
+FECHA: 13/09/2026
+==================================================
+
+RESUMEN EJECUTIVO
+--------------------------------------------------
+Se ejecutó validación funcional completa sobre
+Productos Terminados, BOM y Producción.
+
+Durante la auditoría se detectó una incidencia
+de actualización de vistas industriales.
+
+Síntoma observado:
+
+Producto Terminado creado
+↓
+No aparecía en BOM
+↓
+No aparecía en Producción
+↓
+Hasta reiniciar sistema
+
+RESULTADO
+--------------------------------------------------
+Causa identificada:
+
+Las vistas BOM y Producción cargaban los
+catálogos únicamente durante la inicialización.
+
+La información persistía correctamente en
+Database pero no se refrescaba en memoria.
+
+HALLAZGO
+--------------------------------------------------
+H-FAB-006
+Refresh incompleto de vistas industriales
+
+Estado:
+✅ CERRADO
+
+CORRECCIONES IMPLEMENTADAS
+--------------------------------------------------
+✅ bom.py
+
+Implementado:
+
+refresh()
+
+Nueva lógica:
+
+- Recarga catálogo de productos
+- Conserva selección actual
+- Refresca visualización BOM
+
+--------------------------------------------------
+✅ production.py
+
+Implementado:
+
+refresh()
+
+Nueva lógica:
+
+- Recarga catálogo de productos
+- Conserva selección actual
+- Refresca componentes BOM
+
+--------------------------------------------------
+✅ finished_products.py
+
+Implementado refresco automático de:
+
+- BOM
+- Producción
+
+al guardar un Producto Terminado.
+
+VALIDACIÓN FUNCIONAL
+--------------------------------------------------
+Prueba:
+
+Crear Producto Terminado
+↓
+Guardar
+↓
+Abrir BOM
+
+Resultado:
+✅ Visible sin reiniciar
+
+--------------------------------------------------
+Prueba:
+
+Crear Producto Terminado
+↓
+Guardar
+↓
+Abrir Producción
+
+Resultado:
+✅ Visible sin reiniciar
+
+--------------------------------------------------
+CONCLUSIÓN
+
+La persistencia de datos era correcta.
+
+El problema estaba limitado a refresco de
+catálogos en UI.
+
+RIESGO ACTUAL
+--------------------------------------------------
+Riesgo funcional:
+BAJO
+
+Riesgo arquitectónico:
+NULO
+
+ESTADO ACTUAL
+--------------------------------------------------
+Productos Terminados
+✅ Operativo
+
+BOM
+✅ Operativo
+
+Producción
+✅ Operativo
+
+Integración BOM-Producción
+✅ Operativa
+
+Refresco Industrial
+✅ Operativo
+
+PRÓXIMA VALIDACIÓN
+--------------------------------------------------
+Continuar FUSIONA 1.4.2
+
+Escenario pendiente:
+
+Productos Terminados
+↓
+Producción
+↓
+Stock Comercial
+↓
+Ventas
+
+Verificar:
+
+1. Generación de stock comercial
+2. Disponibilidad para ventas
+3. Descuento de stock posterior a venta
+4. Consistencia entre catálogos
+
+DICTAMEN
+--------------------------------------------------
+✅ H-FAB-006 CERRADO
+
+✅ BOM OPERATIVO
+
+✅ PRODUCCIÓN OPERATIVA
+
+🟡 FUSIONA 1.4.2 EN VALIDACIÓN
+
+Pendiente:
+
+Integración Producción → Stock → Ventas
+
+==================================================
+AUDITOR FUSIONA ERP
+CONTINUIDAD REGISTRADA
+==================================================
+
+==================================================
+CIERRE OFICIAL FUSIONA 1.5 Y FUSIONA 1.6
+FECHA: 13/09/2026
+==================================================
+
+RESUMEN EJECUTIVO
+--------------------------------------------------
+Se completó la implementación y validación de:
+
+✅ FUSIONA 1.5 LOTES
+✅ FUSIONA 1.6 TRAZABILIDAD
+
+La solución industrial de FUSIONA ERP permite
+ahora rastrear completamente el flujo:
+
+Proveedor
+↓
+Compra MP
+↓
+Recepción MP
+↓
+Materia Prima
+↓
+BOM
+↓
+Producción
+↓
+Lote
+↓
+Venta
+↓
+Cliente
+
+La arquitectura continúa respetando:
+
+UI
+↓
+Services
+↓
+Repositories
+↓
+Database
+
+==================================================
+FUSIONA 1.5
+LOTES
+==================================================
+
+LOT-001
+--------------------------------------------------
+Implementada tabla:
+
+lotes
+
+Estado:
+
+✅ COMPLETADO
+
+--------------------------------------------------
+LOT-002
+--------------------------------------------------
+Implementada tabla:
+
+movimientos_lote
+
+Estado:
+
+✅ COMPLETADO
+
+--------------------------------------------------
+LOT-003
+--------------------------------------------------
+Creado:
+
+app/repositories/lot_repository.py
+
+Implementado:
+
+✅ create()
+✅ get_all()
+✅ get_by_id()
+✅ get_by_code()
+✅ register_movement()
+✅ get_movements()
+
+Posteriormente ampliado:
+
+✅ get_available_lot()
+✅ consume_stock()
+
+Estado:
+
+✅ COMPLETADO
+
+--------------------------------------------------
+LOT-004
+--------------------------------------------------
+Creado:
+
+app/services/lot_service.py
+
+Implementado:
+
+✅ generate_code()
+✅ create_from_production()
+
+Estado:
+
+✅ COMPLETADO
+
+--------------------------------------------------
+LOT-005
+--------------------------------------------------
+Creado:
+
+app/views/lots.py
+
+Implementado:
+
+✅ Consulta de lotes
+✅ Visualización de producto
+✅ Visualización de cantidades
+✅ Visualización de fecha
+
+Estado:
+
+✅ COMPLETADO
+
+--------------------------------------------------
+LOT-006
+--------------------------------------------------
+Producción integrada con:
+
+LotService.create_from_production()
+
+Implementado:
+
+✅ generación automática de lote
+✅ auditoría
+✅ movimiento de lote
+
+Estado:
+
+✅ COMPLETADO
+
+==================================================
+FUSIONA 1.6
+TRAZABILIDAD
+==================================================
+
+TR-001
+--------------------------------------------------
+Implementada tabla:
+
+trazabilidad
+
+Finalidad:
+
+Lote
+↓
+Materia Prima consumida
+
+Estado:
+
+✅ COMPLETADO
+
+--------------------------------------------------
+TR-002
+--------------------------------------------------
+Creado:
+
+app/repositories/traceability_repository.py
+
+Implementado:
+
+✅ register_material()
+✅ get_lot_traceability()
+
+Estado:
+
+✅ COMPLETADO
+
+--------------------------------------------------
+TR-003
+--------------------------------------------------
+Creado:
+
+app/services/traceability_service.py
+
+Implementado:
+
+✅ register_production()
+✅ get_lot_traceability()
+
+Estado:
+
+✅ COMPLETADO
+
+--------------------------------------------------
+TR-004
+--------------------------------------------------
+Producción integrada con:
+
+TraceabilityService
+
+Implementado:
+
+Lote
+↓
+Materia Prima
+↓
+Cantidad consumida
+
+Estado:
+
+✅ COMPLETADO
+
+--------------------------------------------------
+TR-005
+--------------------------------------------------
+Implementada tabla:
+
+trazabilidad_ventas
+
+Finalidad:
+
+Lote
+↓
+Venta
+↓
+Cliente
+
+Estado:
+
+✅ COMPLETADO
+
+--------------------------------------------------
+TR-006
+--------------------------------------------------
+Implementado:
+
+stock_disponible
+
+en:
+
+lotes
+
+Estado:
+
+✅ COMPLETADO
+
+--------------------------------------------------
+TR-007
+--------------------------------------------------
+Implementado:
+
+LotRepository.get_available_lot()
+
+LotRepository.consume_stock()
+
+Estado:
+
+✅ COMPLETADO
+
+--------------------------------------------------
+TR-008
+--------------------------------------------------
+Ventas integradas con Lotes.
+
+Implementado:
+
+Venta
+↓
+Consumo de lote
+↓
+Registro trazabilidad_ventas
+↓
+Cliente asociado
+
+Estado:
+
+✅ COMPLETADO
+
+==================================================
+
+==================================================
+ACTUALIZACIÓN UX-001
+NORMALIZACIÓN VISUAL DE CANTIDADES
+FECHA: 15/09/2026
+==================================================
+
+OBJETIVO
+--------------------------------------------------
+Eliminar visualizaciones confusas de cantidades
+mostradas con tres decimales fijos.
+
+Ejemplos detectados:
+
+1.800
+48.000
+8.700
+498.700
+0.100
+
+cuando los valores reales eran:
+
+1.8
+48
+8.7
+498.7
+0.1
+
+--------------------------------------------------
+HALLAZGO
+
+H-UX-001
+
+Formateo rígido mediante:
+
+:.3f
+
+en vistas operativas.
+
+Impacto:
+MEDIO
+
+Riesgo funcional:
+NULO
+
+Riesgo de datos:
+NULO
+
+Impacto UX:
+ALTO
+
+--------------------------------------------------
+CORRECCIONES IMPLEMENTADAS
+
+✅ raw_materials.py
+
+Implementado:
+
+format_qty()
+
+Aplicado en:
+
+- Listado de materias primas
+- Stock actual
+- Resumen lateral
+- Kardex industrial
+- Movimientos de stock
+
+--------------------------------------------------
+
+✅ sales.py
+
+Implementado:
+
+format_qty()
+
+Aplicado en:
+
+- Artículos de la venta
+- Cantidades comercializadas
+
+Validación visual:
+
+Antes:
+
+1.000 kg
+
+Después:
+
+1 kg
+
+--------------------------------------------------
+VALIDACIÓN FUNCIONAL
+
+Materias Primas
+
+✅ Stock entero correcto
+✅ Stock decimal correcto
+✅ Kardex correcto
+
+Ventas
+
+✅ Cantidad entera correcta
+✅ Cantidad decimal correcta
+✅ Total correcto
+✅ Subtotal correcto
+
+--------------------------------------------------
+ESTADO
+
+UX-001
+
+✅ CERRADO
+
+--------------------------------------------------
+PRÓXIMA ESTANDARIZACIÓN
+
+Crear:
+
+app/utils/formatters.py
+
+Método:
+
+format_qty()
+
+Objetivo:
+
+Centralizar visualización de cantidades
+en todos los módulos industriales
+y comerciales.
+
+Módulos pendientes:
+
+- FinishedProducts
+- Production
+- BOM
+- Lots
+- Multi Depósito (1.7)
+- Calidad (1.8)
+
+--------------------------------------------------
+AUDITOR FUSIONA ERP
+
+NORMALIZACIÓN VISUAL INICIADA
+SIN REGRESIONES DETECTADAS
+
+==================================================
+
+==================================================
+CIERRE UX-VENTAS-001
+FLUJO DE CAJA POR TECLADO
+FECHA: 17/09/2026
+==================================================
+
+Validación funcional realizada.
+
+Resultado:
+
+✅ ESPACIO abre Inventario
+
+✅ Cursor automático en búsqueda
+de artículos
+
+✅ ENTER abre Concluir Venta
+
+✅ Cursor automático en
+Dinero Entregado
+
+✅ Ingreso inmediato mediante
+teclado numérico
+
+✅ ENTER confirma pago
+
+Flujo validado:
+
+VENTAS
+↓
+ESPACIO
+↓
+Inventario
+↓
+Búsqueda inmediata
+↓
+ENTER
+↓
+Agregar producto
+↓
+ENTER
+↓
+Concluir venta
+↓
+Monto recibido
+↓
+ENTER
+↓
+Confirmar pago
+
+Estado:
+
+✅ OPERATIVO
+
+Próxima etapa:
+
+UX-VENTAS-002
+
+Ticket post venta:
+
+ENTER
+↓
+Imprimir
+
+ESC
+↓
+Cerrar ventana
+==================================================
+
+==================================================
+CIERRE PREPARACION BETA CONTROLADA
+FUSIONA 1.1.0-beta.1
+FECHA: 18/09/2026
+==================================================
+
+OBJETIVO
+--------------------------------------------------
+Preparar una instancia limpia de FUSIONA ERP
+para distribución a negocios reales en modalidad
+Beta Controlada.
+
+La instalación debe iniciar sin información
+comercial, industrial ni administrativa
+perteneciente a las pruebas de desarrollo.
+
+Cada negocio deberá generar exclusivamente
+sus propios datos desde el primer arranque.
+
+==================================================
+BRANDING DE VERSION
+==================================================
+
+Branding actualizado:
+
+Aplicación:
+FUSIONA ERP
+
+Versión:
+1.1.0-beta.1
+
+Build:
+1100
+
+Entorno:
+production
+
+Arquitectura de branding conservada:
+
+ConfigService
+↓
+BrandingService
+↓
+Application / Login / Diagnostics / UI
+
+Estado:
+✅ COMPLETADO
+
+==================================================
+SANITIZACION OPERACIONAL
+==================================================
+
+Implementado:
+
+SeedRepository.reset_business_data()
+
+Finalidad:
+
+Eliminar información operativa generada durante
+desarrollo y pruebas sin eliminar la estructura
+funcional del ERP.
+
+Datos comerciales eliminados:
+
+✅ Productos
+✅ Clientes
+✅ Proveedores
+✅ Ventas
+✅ Detalles de venta
+✅ Pagos
+✅ Tickets
+✅ Ventas suspendidas
+✅ Cuentas corrientes
+✅ Movimientos de cuentas corrientes
+✅ Compras
+✅ Detalles de compras
+✅ Recepciones
+✅ Detalles de recepciones
+✅ Auditoría de compras
+✅ Configuración de stock
+✅ Alertas de stock
+✅ Tareas
+
+Datos de caja eliminados:
+
+✅ Sesiones de caja
+✅ Movimientos de caja
+
+Datos industriales eliminados:
+
+✅ Materias primas
+✅ Movimientos de materias primas
+✅ Compras de materias primas
+✅ Detalles de compras MP
+✅ Recepciones MP
+✅ Productos terminados
+✅ Movimientos de productos terminados
+✅ BOM
+✅ Órdenes de producción
+✅ Lotes
+✅ Movimientos de lotes
+✅ Trazabilidad industrial
+✅ Trazabilidad comercial
+
+Datos temporales eliminados:
+
+✅ Recuperación de sesiones
+
+Datos de desarrollo eliminados:
+
+✅ Auditoría histórica de pruebas
+
+==================================================
+DATOS ESTRUCTURALES CONSERVADOS
+==================================================
+
+Se conservan:
+
+✅ Esquema completo de Database
+✅ Configuración estructural
+✅ Unidades
+✅ Arquitectura Services / Repositories
+✅ Branding
+✅ Versión
+✅ Build
+✅ Tema
+✅ Configuración técnica
+
+No se distribuyen datos pertenecientes
+a las pruebas realizadas durante desarrollo.
+
+==================================================
+TEST DATA SERVICE
+==================================================
+
+TestDataService actualizado.
+
+Implementado:
+
+prepare_production()
+
+Flujo:
+
+reset_business_data()
+↓
+datos_prueba_cargados = 0
+↓
+app_environment = production
+↓
+CacheService.clear()
+
+Estado:
+✅ COMPLETADO
+
+==================================================
+PROTECCION CONTRA SEEDS
+==================================================
+
+SeedService conserva protección:
+
+environment == production
+↓
+NO ejecutar seeds
+
+Validación funcional:
+
+Limpiar Database
+↓
+Reiniciar FUSIONA
+↓
+Verificar catálogos
+↓
+Seeds NO reaparecen
+
+Resultado:
+✅ VALIDADO
+
+==================================================
+CACHE
+==================================================
+
+CacheService utilizado para eliminar:
+
+✅ __pycache__
+✅ archivos .pyc
+
+Estado:
+✅ COMPLETADO
+
+==================================================
+RESET FIRST RUN
+==================================================
+
+El administrador utilizado durante desarrollo
+fue eliminado de la instancia Clean Beta.
+
+Eliminados:
+
+✅ usuarios de prueba/desarrollo
+✅ permisos asociados
+
+Secuencia de usuarios reiniciada.
+
+Validación:
+
+usuarios = 0
+permisos_usuario = 0
+
+Resultado:
+✅ VALIDADO
+
+==================================================
+FIRST RUN SETUP
+==================================================
+
+Después del reset:
+
+FUSIONA
+↓
+0 usuarios
+↓
+Configuración Inicial
+↓
+Paso 1 - Empresa
+↓
+Nombre del negocio
+↓
+CUIT
+↓
+Paso 2 - Administrador Principal
+↓
+Paso 3 - Confirmación
+
+Validación funcional:
+
+✅ FUSIONA inicia en Configuración Inicial
+✅ No ingresa directamente al Login
+✅ No ingresa directamente al ERP
+✅ No se genera administrador automáticamente
+
+Estado:
+✅ OPERATIVO
+
+==================================================
+IDENTIDAD EMPRESARIAL
+==================================================
+
+La plantilla Clean Beta debe conservar solamente
+valores neutrales antes de entregarse.
+
+Valores:
+
+nombre_comercio = Mi Comercio
+razon_social = vacío
+cuit = vacío
+domicilio_fiscal = vacío
+condicion_fiscal = vacío
+
+El Wizard de First Run será responsable de
+registrar los datos propios del comercio.
+
+==================================================
+VALIDACION DE SANITIZACION
+==================================================
+
+Pruebas realizadas desde UI.
+
+Resultado:
+
+✅ Productos = 0
+✅ Clientes = 0
+✅ Proveedores = 0
+✅ Ventas = 0
+✅ Datos industriales = 0
+✅ BOM = 0
+✅ Producción = 0
+✅ Lotes = 0
+✅ Trazabilidad = 0
+✅ Reinicio correcto
+✅ Seeds no reaparecen
+✅ First Run Setup operativo
+
+==================================================
+ESTADO DE LA INSTANCIA
+==================================================
+
+FUSIONA ERP
+v1.1.0-beta.1
+Build 1100
+
+Environment:
+production
+
+Tipo de instancia:
+
+CLEAN BETA
+FIRST RUN
+
+Estado:
+
+✅ APTO PARA BETA CONTROLADA
+
+==================================================
+RIESGOS
+==================================================
+
+R-005 Trazabilidad incompleta
+Estado:
+🟢 MITIGADO
+
+R-006 Stock negativo fabricación
+Estado:
+🟡 MONITOREAR EN BETA
+
+R-007 Consumo incorrecto MP
+Estado:
+🟡 MONITOREAR EN BETA
+
+R-008 Lote sin origen
+Estado:
+🟢 MITIGADO
+
+R-009 Lote sin destino
+Estado:
+🟢 MITIGADO
+
+R-010 Producción sin fórmula válida
+Estado:
+🟢 MITIGADO
+
+R-011 Inconsistencia entre depósitos
+Estado:
+🟡 PENDIENTE FUSIONA 1.7
+
+R-012 Movimientos no auditados
+Estado:
+🟡 MONITOREAR CON OPERACIONES BETA
+
+R-013 Costo productivo inconsistente
+Estado:
+🟡 MONITOREAR CON PRODUCCION REAL
+
+==================================================
+ROADMAP
+==================================================
+
+FUSIONA 1.0 Rebranding             ✅
+FUSIONA 1.1 Materias Primas        ✅
+FUSIONA 1.2 Productos Terminados   ✅
+FUSIONA 1.3 BOM                    ✅
+FUSIONA 1.4 Producción             ✅
+FUSIONA 1.5 Lotes                  ✅
+FUSIONA 1.6 Trazabilidad           ✅
+
+Clean Beta / First Run             ✅
+Beta Controlada                    🟢 HABILITADA
+
+FUSIONA 1.7 Multi Depósito         ⏭
+FUSIONA 1.8 Calidad
+FUSIONA 2.0 PostgreSQL + FastAPI
+FUSIONA 3.0 Web
+FUSIONA 4.0 Mobile
+
+==================================================
+DICTAMEN
+==================================================
+
+SANITIZACION OPERACIONAL
+✅ CERRADA
+
+RESET FIRST RUN
+✅ CERRADO
+
+PROTECCION CONTRA SEEDS
+✅ VALIDADA
+
+BASE CLEAN BETA
+✅ PREPARADA
+
+ESTADO OFICIAL:
+APTO PARA BETA CONTROLADA
+
+==================================================
+AUDITOR FUSIONA ERP
+BASELINE FUSIONA 1.1.0-beta.1
+CLEAN BETA / FIRST RUN
+==================================================
+
+==================================================
+REGISTRO DE DECISIÓN ARQUITECTÓNICA
+LR-ARCH - MODALIDAD LOCAL / REMOTO
+FECHA: 25/09/2026
+==================================================
+
+OBJETIVO
+
+Registrar la arquitectura prevista para permitir
+que FUSIONA opere en modalidades LOCAL y REMOTO.
+
+ESTADO ACTUAL
+
+REMOTO:
+NO IMPLEMENTADO
+
+Arquitectura existente:
+
+UI
+↓
+Services
+↓
+Repositories
+↓
+Database / SQLite
+
+RESULTADO DE AUDITORÍA
+
+✅ H-A009 constituye una base válida
+✅ Se conserva la capa Repositories
+✅ Services auditados no dependen directamente
+   de SQLite
+🟡 Repositories todavía dependen de get_connection
+🟡 Existen transacciones específicas SQLite
+🔴 No existe todavía abstracción LOCAL/REMOTO
+🔴 No existe RemoteProvider
+🔴 No existe API remota
+🔴 No existe control distribuido de concurrencia
+
+DECISIÓN
+
+No implementar REMOTO traduciendo SQL o
+sqlite3.Connection a HTTP.
+
+Las operaciones remotas serán operaciones de
+negocio ejecutadas transaccionalmente por el
+servidor.
+
+Objetivo:
+
+FUSIONA
+├── LOCAL  → SQLite
+└── REMOTO → API versionada → Servidor
+
+Evolución posterior posible:
+
+REMOTO → API → PostgreSQL
+
+sin modificar sustancialmente el cliente.
+
+REQUISITOS REGISTRADOS
+
+LR-01 Configuración LOCAL/REMOTO
+LR-02 Contratos independientes de SQLite
+LR-03 LocalProvider
+LR-04 Operaciones transaccionales
+LR-05 Concurrencia/versionado
+LR-06 Identidad instalación/PC
+LR-07 RemoteProvider
+LR-08 API /api/v1/
+LR-09 Autenticación/permisos
+LR-10 Auditoría servidor
+LR-11 Manejo errores/conectividad
+LR-12 Probar conexión
+LR-13 Pruebas multi-PC
+
+PRINCIPIOS
+
+- Cliente REMOTO nunca accede a fusiona.db.
+- Cliente REMOTO nunca envía SQL.
+- Escritura no se presume exitosa sin respuesta.
+- Numeraciones definitivas pertenecen al servidor.
+- Operaciones críticas deben ser atómicas.
+- Conflictos nunca deben sobrescribir
+  silenciosamente otras modificaciones.
+- Auditoría remota es responsabilidad servidor.
+
+ROADMAP
+
+Roadmap oficial preservado.
+
+LR-ARCH queda registrado como iniciativa
+arquitectónica transversal pendiente.
+
+No modifica actualmente el dictamen:
+
+APTO PARA BETA CONTROLADA
+
+==================================================
+AUDITOR FUSIONA ERP
+LR-ARCH REGISTRADO
+==================================================
+==================================================
+CIERRE BETA-UX-PROD-001
+MEJORAS OPERATIVAS PRODUCTOS / INICIO
+FECHA: 25/09/2026
+==================================================
+
+OBJETIVO
+--------------------------------------------------
+Incorporar mejoras de practicidad solicitadas
+durante Beta Controlada para agilizar la carga
+repetitiva de productos y optimizar el inicio
+de la aplicación.
+
+==================================================
+PRODUCTOS - ALTA
+==================================================
+
+Implementado:
+
+✅ "Precio de compra" reemplazado visualmente por:
+Precio COSTO
+
+✅ "Precio de venta" reemplazado visualmente por:
+Precio PUBLICO
+
+✅ Nuevo campo auxiliar:
+Ganancia %
+
+Finalidad:
+
+Precio COSTO
+↓
+Ganancia %
+↓
+Cálculo automático
+↓
+Precio PUBLICO sugerido
+↓
+Administrador puede modificar manualmente
+↓
+Se persiste el precio finalmente elegido
+
+Fórmula:
+
+Precio PUBLICO sugerido =
+Precio COSTO x (1 + Ganancia % / 100)
+
+El porcentaje de ganancia funciona como
+herramienta auxiliar de cálculo.
+
+No se persiste en Database.
+
+No fue necesario modificar:
+
+- esquema Database
+- ProductRepository
+- tablas existentes
+
+La lógica de cálculo fue centralizada mediante
+ProductService.
+
+==================================================
+SIMPLIFICACIÓN DEL ALTA
+==================================================
+
+Se eliminó del formulario:
+
+Código interno
+
+El alta comienza ahora desde:
+
+Código de barras
+
+El contrato de persistencia existente se conserva
+utilizando codigo = None cuando corresponda.
+
+No se modificó el esquema de datos.
+
+==================================================
+CARGA CONSECUTIVA
+==================================================
+
+Después de registrar correctamente un producto:
+
+✅ formulario se limpia
+✅ Ganancia % se limpia
+✅ scroll vuelve automáticamente al inicio
+✅ cursor queda posicionado en Código de barras
+✅ formulario queda preparado para cargar el
+   siguiente producto
+
+Objetivo:
+
+Eliminar desplazamientos y clics innecesarios
+durante cargas consecutivas de productos.
+
+==================================================
+INICIO DE FUSIONA
+==================================================
+
+Se modificó FusionaApp para iniciar maximizado
+en Windows.
+
+La maximización se ejecuta luego de materializar
+la ventana principal, evitando que CustomTkinter
+conserve únicamente la geometría inicial.
+
+Validación realizada:
+
+Cerrar aplicación
+↓
+Iniciar FUSIONA
+↓
+Login
+↓
+Ventana maximizada
+
+Resultado:
+
+✅ VALIDADO
+
+No se utiliza modo pantalla completa.
+
+Se mantienen:
+
+✅ barra de título
+✅ controles normales de Windows
+✅ posibilidad de restaurar ventana
+
+==================================================
+VALIDACIÓN FUNCIONAL
+==================================================
+
+Confirmado en ejecución:
+
+✅ Producto creado
+✅ Formulario limpio
+✅ Scroll vuelve arriba
+✅ Ganancia % queda vacía
+✅ Cursor vuelve a Código de barras
+✅ Sin referencias inválidas a self.new_code
+✅ Precio PUBLICO puede modificarse manualmente
+✅ Inicio maximizado desde Login
+
+==================================================
+ARQUITECTURA
+==================================================
+
+Arquitectura preservada:
+
+UI
+↓
+Services
+↓
+Repositories
+↓
+Database
+
+No se introdujeron accesos directos a Database
+desde UI o Services.
+
+No se requirieron migraciones de Database.
+
+==================================================
+REGRESIONES
+==================================================
+
+Regresiones detectadas durante validación:
+
+NINGUNA CONFIRMADA
+
+==================================================
+ESTADO
+==================================================
+
+BETA-UX-PROD-001
+✅ COMPLETADO Y VALIDADO
+
+Estado general FUSIONA:
+
+APTO PARA BETA CONTROLADA
+
+==================================================
+AUDITOR FUSIONA ERP
+BETA-UX-PROD-001 CERRADO
+CONTINUIDAD REGISTRADA
+==================================================
+
+==================================================
+ACTUALIZACIÓN DE CONTINUIDAD GENERAL
+FECHA: 29/09/2026
+==================================================
+
+ESTADO OFICIAL FUSIONA ERP
+
+APTO PARA BETA CONTROLADA
+
+La baseline Clean Beta se mantiene operativa.
+
+Arquitectura vigente:
+
+UI
+↓
+Services
+↓
+Repositories
+↓
+Database / SQLite
+
+==================================================
+CIERRE BETA-UX-VENTAS-002
+==================================================
+
+Objetivo:
+
+Optimizar operación de Ventas mediante lector
+de código de barras y teclado.
+
+Flujo validado:
+
+Ventas
+↓
+Código de barras con foco
+↓
+Escanear + ENTER
+↓
+Coincidencia exacta
+↓
+Inventario
+↓
+Producto seleccionado automáticamente
+↓
+Cantidad enfocada
+↓
+ENTER
+↓
+Validar stock
+↓
+Agregar al carrito
+↓
+Volver a Código de barras
+
+Validaciones:
+
+✅ foco automático
+✅ coincidencia exacta CB
+✅ Inventario automático
+✅ producto preseleccionado
+✅ Cantidad = 1
+✅ cantidad editable
+✅ enteros
+✅ fraccionarios
+✅ stock insuficiente controlado
+✅ producto repetido considera acumulado
+✅ código inexistente controlado
+✅ búsqueda manual preservada
+✅ ENTER escáner no abre Cobro
+✅ retorno de foco automático
+✅ flujo continuo sin mouse
+
+Limpieza:
+
+✅ print temporal eliminado
+✅ consola limpia
+
+Estado:
+
+BETA-UX-VENTAS-002
+✅ CERRADO
+
+Regresiones:
+NINGUNA CONFIRMADA
+
+==================================================
+FUSIONA 1.7
+MULTI DEPÓSITO
+DISCOVERY MD-A → MD-D
+==================================================
+
+MD-A ✅
+MD-B ✅
+MD-C ✅
+MD-D ✅
+
+Resultado general:
+
+Actualmente existen stocks independientes en:
+
+productos.stock
+materias_primas.stock
+productos_terminados.stock
+
+StockService actual se mantiene orientado al
+stock comercial y alertas.
+
+Decisión prevista:
+
+Crear dominio:
+
+WarehouseService
+↓
+WarehouseRepository
+
+Responsabilidades futuras:
+
+- depósitos
+- stock por ubicación
+- disponibilidad
+- transferencias
+- movimientos
+
+Modelo objetivo:
+
+Venta
+↓
+Depósito de venta
+↓
+WarehouseStock
+
+Compra
+↓
+Depósito receptor
+↓
+WarehouseStock
+
+Producción
+↓
+Depósito MP
+↓
+Producción
+↓
+Depósito PT
+
+Transferencia
+↓
+Origen
+↓
+Destino
+
+Principio:
+
+NO permitir doble verdad entre:
+
+stock global
+
+y
+
+stock por depósito
+
+Estado:
+
+FUSIONA 1.7
+🔵 DISCOVERY COMPLETADO
+⏸ IMPLEMENTACIÓN PENDIENTE
+
+==================================================
+LIC-001
+LICENCIAMIENTO LOCAL
+==================================================
+
+Objetivo:
+
+Incorporar licenciamiento mensual para
+instalaciones LOCAL sin inutilizar FUSIONA
+ante vencimiento.
+
+Estado:
+
+🟠 DISEÑO ACTIVO
+NO IMPLEMENTADO
+
+==================================================
+MODELO CONCEPTUAL
+==================================================
+
+Comercialmente, los niveles son acumulativos:
+
+GRATUITO = CORE + Ventas, Caja, Stock básico en Depósito
+Principal, Productos/catálogo necesarios para vender y
+operar el stock, y configuración de datos generales del
+comercio, apariencia, unidades y dispositivos.
+
+NEGOCIO = GRATUITO + Reportes, permisos controlados a
+empleados, Multi Depósito, versión online, Clientes,
+Cuentas Corrientes, Proveedores, Compras, Historial de
+Ventas, Dashboard, Tareas, Facturación, alertas avanzadas,
+datos fiscales y condiciones avanzadas.
+
+INTEGRAL = NEGOCIO + gestión industrial de Materias Primas,
+Compras de Materias Primas, Productos Terminados
+industriales, BOM, Producción/Fabricación, Lotes,
+trazabilidad operativa y Calidad cuando esta última se
+implemente.
+
+CORE no puede ser bloqueado por licencia. Incluye seguridad,
+auditoría, backup/restore, integridad transaccional y los
+movimientos y registros internos requeridos por las
+funciones habilitadas.
+
+La clasificación comercial no equivale a disponibilidad:
+Reportes y Facturación son placeholders; la versión online
+no está implementada; Calidad es futura. Estas capacidades
+no se ofrecen hasta completar su implementación.
+
+Al vencer una licencia Negocio o Integral, FUSIONA conserva
+CORE y pasa directamente a GRATUITO. Datos, ventas, caja,
+stock básico, seguridad, backup/restore e integridad deben
+seguir disponibles.
+
+La matriz comercial inicial fue confirmada; el mapeo técnico
+y la revisión de dependencias permanecen bajo LIC-A01.
+
+==================================================
+LIC-P02
+==================================================
+
+Ventas no tendrá tolerancia adicional posterior
+al día 45 porque NO será deshabilitada.
+
+Estado:
+
+✅ DEFINIDO
+
+==================================================
+LIC-P03
+==================================================
+
+Generación de renovaciones:
+
+Administración
+↓
+genera renovación
+↓
+Vendedor
+↓
+aplica renovación
+
+El vendedor NO puede:
+
+- generar licencias
+- modificar vigencias
+- definir planes
+- poseer clave privada
+
+Estado:
+
+✅ DEFINIDO
+
+==================================================
+LIC-P04
+==================================================
+
+Contrato comercial:
+
+MENSUAL
+
+Ciclo:
+
+30 días
+
+Ventana técnica inicial:
+
+45 días
+
+Renovación:
+
++1 mes sobre vencimiento técnico vigente
+
+Ejemplo:
+
+Alta:
+01/10/2026
+
+Capacidades del plan disponibles inicialmente:
+15/11/2026
+
+Renovación:
+15/12/2026
+
+Siguiente:
+15/01/2027
+
+Objetivo:
+
+mantener aproximadamente 15 días de colchón
+operativo sin transformar el abono en un servicio
+cada 45 días.
+
+Estado:
+
+✅ DEFINIDO
+
+==================================================
+PRINCIPIO DE VENCIMIENTO
+==================================================
+
+Vence una licencia Negocio o Integral
+↓
+FUSIONA NO se bloquea
+↓
+FUSIONA pasa directamente a GRATUITO
+
+Siempre accesibles:
+
+- datos del cliente
+- Ventas
+- Caja
+- Stock básico y funciones Gratuito
+- Backup
+- Restore
+- seguridad
+- procesos internos de integridad
+
+==================================================
+SIGUIENTE PASO LIC
+==================================================
+
+LIC-A01
+
+MAPA DE CAPACIDADES EXISTENTES
+
+Objetivo:
+
+Función
+↓
+View
+↓
+Service
+↓
+Repository
+↓
+Dependencias
+↓
+CORE / GRATUITO / NEGOCIO / INTEGRAL
+
+No implementar LicenseService hasta cerrar
+esta matriz.
+
+==================================================
+ROADMAP ACTUAL
+==================================================
+
+FUSIONA 1.0 Rebranding              ✅
+FUSIONA 1.1 Materias Primas         ✅
+FUSIONA 1.2 Productos Terminados    ✅
+FUSIONA 1.3 BOM                     ✅
+FUSIONA 1.4 Producción              ✅
+FUSIONA 1.5 Lotes                   ✅
+FUSIONA 1.6 Trazabilidad            ✅
+
+Clean Beta / First Run              ✅
+
+BETA-UX-PROD-001                    ✅
+BETA-UX-VENTAS-002                  ✅
+
+Beta Controlada                     🟢 ACTIVA
+
+LIC-001 Licenciamiento LOCAL        🟠 DISEÑO ACTIVO
+└── LIC-A01                         ⏭ SIGUIENTE
+
+FUSIONA 1.7 Multi Depósito          🔵 DISCOVERY COMPLETO
+                                    ⏸ IMPLEMENTACIÓN
+
+==================================================
+ACTUALIZACIÓN LICENCIAMIENTO LIC-002 Y BETA TESTER 1
+FECHA DE REGISTRO: 10/11/2026
+==================================================
+
+Estado de transición:
+
+LIC-A01 a LIC-A06 🟡 legado compatible; se está retirando la
+administración/emisión desde FUSIONA ERP según LIC-002.
+LIC-002A.1 ✅ ID persistente FUSIONA-AR-XXXXXXXX en configuración.
+LIC-002A.2 🟡 esquema de clientes, instalaciones, licencias e
+historial preparado en base SQLite separada de LICENSE MANAGER.
+LIC-002A.3 ✅ lectura dual: licencia firmada nueva prevalece;
+si no existe, se conserva la lectura del estado LIC-A06.
+LIC-002D ✅ banner compacto en encabezado con plan, estado,
+vencimiento, días restantes e ID de instalación.
+Inicio posterior al login ✅ abre CAJA; GRATUITO tiene acceso a CAJA.
+Acceso restringido ✅ se mantiene; el mensaje explica plan requerido
+y contacto con Administración FUSIONA.
+
+Reglas vigentes:
+
+- FUSIONA ERP solo consume, valida y aplica licencias firmadas.
+- ERP ya no ofrece API de emisión/modificación local; el script
+  heredado queda en modo consulta.
+- LIC-A06 queda únicamente como fallback de lectura durante migración.
+- La clave privada debe permanecer en LICENSE MANAGER; ERP valida
+  mediante clave pública configurada.
+- La base independiente de LICENSE MANAGER es la fuente maestra.
+
+Comprobaciones técnicas realizadas:
+
+- 10 pruebas focalizadas LIC-002A pasan después de corregir el acceso
+  restringido de FABRICACIÓN para el plan GRATUITO.
+- Login y operaciones comerciales/industriales siguen pendientes de
+  validación manual por UI en planes NEGOCIO e INTEGRAL.
+- La suite completa aún contiene 10 errores en pruebas de
+  Warehouse/Producción por una diferencia previa entre la firma
+  de WarehouseService.create y sus pruebas.
+
+Correcciones de UX aprobadas:
+
+- El banner quedó movido al encabezado compacto.
+- CAJA es la primera pantalla después de autenticar correctamente.
+- FABRICACIÓN no muestra módulos no habilitados; al expandir la
+  sección informa que requiere INTEGRAL y dirigir la adquisición a
+  Administración FUSIONA.
+
+Siguiente paso:
+
+LIC-002B/C ⏸ PAUSADO hasta completar la revisión manual de:
+1. Login y permisos de usuario.
+2. Operación de Caja y acceso GRATUITO.
+3. Ventas y producción/funciones industriales.
+Luego de aprobar esa revisión: completar LICENSE MANAGER
+independiente (dashboard, ABM, servicios/repositorios, historial,
+auditoría y emisión firmada .fusionalic); después probar activación
+offline en FUSIONA ERP. La validación online LIC-002F queda posterior.
+
+==================================================
+ACTUALIZACIÓN BETA TESTER 1 - LIBRERÍA TIENDA DULCE
+FECHA DE ACTUALIZACIÓN PREPARADA: 10/11/2026
+==================================================
+
+Estado de entrega:
+
+- Se auditó PREPARAR_PAQUETE_PC_TESTER.ps1 y se ejecutó vista previa
+  con corte 09/11/2026.
+- La vista previa identificó 18 archivos candidatos de actualización.
+- La generación del paquete falló al crear el directorio temporal
+  fuera del workspace por denegación de escritura del sandbox.
+- No se creó la carpeta FUSIONA_PC_TESTER_20261110_192236.
+- La copia manual de archivos en la PC de Librería Tienda Dulce y su
+  instalación no están confirmadas. La fecha 10/11/2026 registra la
+  preparación/intento, no una actualización verificada en el tester.
+- No se ejecutó SQL ni se modificó la base fusiona.db del tester.
+
+Archivos identificados para transferencia manual:
+
+Raíz del proyecto:
+- requirements.txt
+
+app:
+- app\application.py
+- app\database.py
+- app\repositories\installation_repository.py
+- app\repositories\license_repository.py
+- app\repositories\user_repository.py
+- app\services\installation_service.py
+- app\services\license_service_v2.py
+- app\services\licensing_service.py
+- app\services\product_service.py
+- app\services\user_service.py
+- app\views\sales.py
+
+license_manager:
+- license_manager\__init__.py
+- license_manager\app\__init__.py
+- license_manager\app\database.py
+- license_manager\requirements.txt
+
+scripts:
+- scripts\licencia_manager.py
+- scripts\repair_multiwarehouse_migration.py
+
+Instrucción de seguridad: antes de copiar, cerrar FUSIONA y respaldar
+la base existente del tester. Copiar respetando estas rutas relativas.
+No transferir ni reemplazar fusiona.db, entornos virtuales, claves
+privadas ni archivos de datos.
+
+Checklist pendiente para confirmar la actualización:
+1. Copia manual de los 18 archivos realizada.
+2. Base de datos original preservada.
+3. Inicio/login verificado.
+4. Caja y Ventas comprobadas con los datos del tester.
+5. Resultado y fecha efectiva confirmados por el responsable.
+
+==================================================
+
+LR-ARCH LOCAL / REMOTO              📋 DEFINIDO
+                                    ⏸ IMPLEMENTACIÓN
+
+FUSIONA 1.8 Calidad                 PENDIENTE
+FUSIONA 2.0 PostgreSQL + FastAPI    PENDIENTE
+FUSIONA 3.0 Web                     PENDIENTE
+FUSIONA 4.0 Mobile                  PENDIENTE
+
+==================================================
+RIESGOS ACTIVOS
+==================================================
+
+R-005
+Trazabilidad incompleta
+🟢 MITIGADO BASELINE
+
+R-006
+Stock negativo fabricación
+🟡 MONITOREAR / reforzar en 1.7
+
+R-007
+Consumo incorrecto MP
+🟡 MONITOREAR / reforzar en 1.7
+
+R-008
+Lote sin origen
+🟢 MITIGADO BASELINE
+
+R-009
+Lote sin destino
+🟢 MITIGADO BASELINE
+
+R-010
+Producción sin fórmula válida
+🟢 MITIGADO
+
+R-011
+Inconsistencia entre depósitos
+🔴 ABIERTO
+Objetivo FUSIONA 1.7
+
+R-012
+Movimientos no auditados
+🟡 MONITOREAR BETA REAL
+
+R-013
+Costo productivo inconsistente
+🟡 MONITOREAR PRODUCCIÓN REAL
+
+==================================================
+MADUREZ
+==================================================
+
+Comercial:
+96/100
+
+Industrial:
+92/100
+
+Arquitectónica:
+98/100
+
+QA:
+91/100
+
+Escalabilidad:
+90/100
+
+Web:
+20/100
+
+Mobile:
+5/100
+
+==================================================
+DICTAMEN
+==================================================
+
+ESTADO OFICIAL:
+
+APTO PARA BETA CONTROLADA
+
+No se eleva todavía a BETA AMPLIADA.
+
+Pendientes principales:
+
+- operación real prolongada
+- backup/restore real
+- producción real integral
+- R-012
+- R-013
+- volumen real de datos
+- LIC-A01
+- implementación 1.7
+
+==================================================
+AUDITOR FUSIONA ERP
+
+BETA CONTROLADA ACTIVA
+UX PRODUCTOS CERRADO
+UX VENTAS CERRADO
+==================================================
+ACTUALIZACION DE CONTINUIDAD
+UX COMPRAS / MATERIAS PRIMAS
+FECHA: 02/10/2026
+==================================================
+
+MEJORAS REGISTRADAS
+--------------------------------------------------
+- Buscadores de proveedor/producto/MP con seleccion
+  explicita, sin autoseleccion del primer registro.
+- Precio MP propuesto desde el historial de compras.
+- Formulario Compras MP simplificado y botones
+  reubicados; Observaciones retirada de la vista.
+- Refresco de stock MP al volver al modulo y refresco
+  de catalogos al crear proveedores o MP.
+
+VALIDACION
+--------------------------------------------------
+- 12 pruebas de unittest: OK.
+- Compilacion de los seis archivos de entrega: OK.
+- Validacion visual final en PC beta: pendiente.
+
+TRASLADO PARA BASE MD-06
+--------------------------------------------------
+- app/views/purchases.py
+- app/views/raw_material_purchases.py
+- app/views/raw_materials.py
+- app/views/suppliers.py
+- app/repositories/raw_material_purchase_repository.py
+- app/services/raw_material_purchase_service.py
+
+Prueba QA opcional: tests/test_raw_material_purchase_price_history.py
+No trasladar fusiona.db, .pyc, __pycache__ ni backups.
+
+CONTINUIDAD: MD-06 permanece cerrado; retomar MD-07
+Produccion. Dictamen: APTO PARA BETA CONTROLADA.
+MD-A → MD-D CERRADO
+LIC-001 EN DISEÑO
+==================================================
+
+==================================================
+BITACORA DE TRABAJO / CONTINUIDAD
+FECHA: 03/10/2026
+==================================================
+
+FUSIONA 1.7 / MD-07 PRODUCCION
+--------------------------------------------------
+- Incorporados selectores de deposito de consumo de MP
+  e ingreso de PT a la vista Produccion.
+- La BOM ahora muestra stock disponible del deposito
+  seleccionado y requerido para la cantidad ingresada.
+- Se muestra existencia del PT en el deposito destino.
+- Consumo, ingreso, movimientos, espejos legacy, lote,
+  trazabilidad y auditoria se realizan en una transaccion.
+- Se agregaron pruebas para circuito correcto y rollback
+  cuando falta stock en el deposito de consumo.
+- Suite completa: 14 pruebas, OK.
+- El usuario confirmo aprobada la revision funcional
+  desde UI para el flujo MD-07-A.
+- Queda fuera de esa aprobacion probar depositos fisicos
+  distintos: la UI aun no permite administrarlos.
+
+UX Y SELECCION
+--------------------------------------------------
+- Productos Terminados y Materias Primas resaltan el
+  elemento seleccionado y conservan ese estado al refrescar.
+- Productos Terminados ahora dice "Limpiar campos" en vez
+  de "Nuevo"; se restablece el color original de Guardar.
+- La limpieza de formulario avisa si existe una operacion
+  de stock pendiente.
+- Produccion resalta la orden seleccionada. Se retiro el
+  rotulo extra que alteraba la distribucion vertical.
+- El usuario confirma aprobada la validacion visual de
+  seleccion, boton y layout desde la UI.
+
+VENTAS / EXCEPCION TKINTER
+--------------------------------------------------
+- Corregido el ciclo de vida del binding global de Enter:
+  se retira al destruir SalesView y solo se procesa si
+  Ventas es la vista activa.
+- Suite completa: 14 pruebas, OK; diagnosticos Pylance
+  sin errores para el archivo revisado.
+- El usuario confirma aprobada la validacion desde UI de
+  este cambio; no se reporto la excepcion nuevamente.
+
+PLAN PARA MAÑANA - 04/10/2026
+--------------------------------------------------
+1. Retomar la definicion del siguiente incremento FUSIONA
+   1.7 y acordar criterio de aceptacion antes de programar.
+2. Mantener pendiente crear una superficie UI para
+   administrar/consultar depositos y probar produccion
+   usando origen y destino distintos.
+3. Mantener pendiente la relacion persistente PT ↔ Producto
+   Comercial; el enlace actual por nombre no la resuelve.
+4. Registrar el resultado manual de cada futura ventana y
+   no cerrarla hasta recibir aprobacion.
+
+ESTADO
+--------------------------------------------------
+Implementaciones, 14 pruebas automatizadas y validacion
+funcional visual desde UI aprobadas por el usuario.
+MD-07-A queda aprobado para el escenario revisado. La
+prueba con dos depositos distintos continua pendiente de
+la UI de administracion de depositos.
+==================================================
+
+==================================================
+CONTINUIDAD FUSIONA 1.7 / MD-08
+FECHA: 05/10/2026
+==================================================
+
+ALCANCE APROBADO
+--------------------------------------------------
+- WarehouseStock es la fuente operativa de existencias.
+- Compras y Ventas utilizan el Deposito Principal por
+  defecto hasta incorporar seleccion de deposito.
+- La asociacion Producto Terminado ↔ Producto Comercial
+  es persistente y explicita; se bloquea si los saldos
+  difieren por deposito.
+- Se agregan administracion/consulta de depositos,
+  existencias, movimientos, ajustes y transferencias.
+- Produccion consume MP del origen y registra PT en el
+  destino, preservando lote, trazabilidad y auditoria.
+
+IMPLEMENTACION EN WORKSPACE
+--------------------------------------------------
+- Se incorporo WarehouseRepository/WarehouseService a
+  los flujos de ventas, recepciones y produccion.
+- Las columnas legacy de stock se mantienen como
+  proyecciones compatibles; sus escrituras heredadas se
+  traducen a movimientos en el Deposito Principal.
+- La inicializacion no corrige diferencias existentes
+  por adivinacion: las conserva para su conciliacion.
+- Se incorporo asociacion persistente PT ↔ Producto,
+  bloqueada cuando los saldos por deposito no coinciden.
+- Nueva vista Depositos: administracion, consulta de
+  stock/movimientos, ajustes y transferencias atomicas.
+- Se agregaron pruebas de migracion/conciliacion,
+  transferencias, asociacion, helpers de stock de
+  Compras/Ventas y Produccion.
+
+VALIDACION AUTOMATIZADA
+--------------------------------------------------
+- Suite unittest completa: 22 pruebas, OK.
+- Diagnosticos Pylance en archivos modificados: sin errores.
+- Importacion de la aplicacion y vista Depositos: OK.
+- git diff --check reporta espacios finales en el diff
+  general del worktree; no se limpiaron cambios fuera de
+  alcance dentro del conjunto local preexistente.
+
+REVISION MANUAL PENDIENTE
+--------------------------------------------------
+La implementacion no se declara validada en PC beta ni
+MD-08 cerrado hasta ejecutar sobre una copia respaldada:
+
+1. Abrir Depositos y revisar la conciliacion inicial.
+   Si hay diferencias, contar fisicamente y aplicar ajustes
+   por deposito; no continuar con operaciones si quedan
+   diferencias reportadas.
+2. Crear un segundo deposito y transferir Producto,
+   Materia Prima y Producto Terminado; verificar saldos,
+   historial y auditoria.
+3. Intentar transferir mas que el saldo disponible y
+   confirmar que no cambien saldos ni movimientos.
+4. Asociar un PT a su Producto Comercial. Confirmar que
+   una diferencia bloquea la asociacion e informa por
+   deposito; conciliar y reintentar.
+5. Producir consumiendo MP desde A e ingresando PT en B;
+   revisar existencias, lote, trazabilidad y auditoria.
+6. Repetir Produccion con stock insuficiente y verificar
+   rollback completo.
+7. Recepcionar una compra y completar una venta; confirmar
+   que ambos movimientos afectan el Deposito Principal.
+
+ESTADO
+--------------------------------------------------
+MD-08: IMPLEMENTACION TECNICA EN WORKSPACE.
+VALIDACION MANUAL EN PC BETA: PENDIENTE.
+FUSIONA 1.7: ABIERTO; NO ELEVAR A 1.8 HASTA CERRAR
+LA REVISION MANUAL Y REGISTRAR APROBACION.
+==================================================
+
+INCIDENTE UI DE DEPOSITOS - AJUSTE Y CONCILIACION
+FECHA: 05/10/2026
+--------------------------------------------------
+El boton “Aplicar ajuste” fallaba porque la vista entrega
+el usuario autenticado como diccionario y el registro de
+movimientos intentaba enlazarlo directamente a la columna
+TEXT movimientos_deposito.usuario. Se normalizo al nombre
+de usuario al registrar movimientos; auditoria conserva
+el registro autenticado completo. Se agrego prueba del
+ajuste con usuario diccionario.
+
+La accion de revision se rotulo “Revisar diferencias
+Warehouse / legacy” y aclara que solo informa; no modifica
+saldos.
+
+CRITERIO PARA CONCILIAR
+--------------------------------------------------
+“Legacy” son los campos historicos escalares stock en
+productos, materias_primas y productos_terminados,
+compatibles con flujos anteriores. No representan un
+deposito adicional. Warehouse mantiene cantidades por
+deposito y es el registro operativo; legacy es una
+proyeccion del total Warehouse.
+
+Ante diferencias, no copiar automaticamente un valor sobre
+el otro. Pausar ventas, compras y produccion del articulo,
+verificar unidad y asociacion PT–Producto, y realizar un
+conteo fisico por deposito. Comparar ese conteo con el
+saldo Warehouse de cada deposito. Aplicar “Ajuste exacto”
+con el saldo fisico final (no la variacion) solo en los
+depositos que corresponda, indicando motivo y referencia.
+El ajuste registra movimiento/auditoria y recalcula la
+proyeccion legacy como suma de los depositos. Reanudar
+operaciones cuando el reporte no muestre diferencias.
+
+Ejemplo observado: Cigarillo muestra Warehouse 1 / legacy
+91 y pan rallado Warehouse 0 / legacy 2. Estos numeros no
+indican por si solos cual es correcto. Contar en todos los
+depositos. Si el conteo confirma 91, distribuir las 91
+unidades en Warehouse por ubicacion; si confirma 1, ajustar
+al saldo fisico 1. No ajustar a 91 solo para hacer coincidir
+la pantalla, ni poner en cero sin verificar. La accion
+“Revisar diferencias” es solo de lectura.
+==================================================
+
+ANALISIS DE REINGRESO POR ANULACION DE VENTA
+FECHA: 05/10/2026
+--------------------------------------------------
+El usuario confirma aprobadas las pruebas manuales de la
+UI de MD-08.
+
+Revision del codigo actual:
+- Anular venta completa usa
+  SalesRepository.cancel_sale_and_restock.
+- Anular linea usa adjust_sale_item con cantidad nueva 0.
+- Ambas rutas reintegran las cantidades al Depósito
+  Principal a traves de WarehouseRepository.
+- Se registran movimientos ANULACION_VENTA o
+  AJUSTE_VENTA_ENTRADA. La actualizacion de stock_deposito
+  recalcula productos.stock como suma de los depositos.
+- La anulacion completa borra detalle_ventas despues de
+  registrar el reingreso y pone la venta en estado anulada;
+  repetir la accion no vuelve a sumar cantidad porque ya no
+  hay lineas. La prueba de regresion lo verifica.
+
+Prueba automatizada de reproduccion: stock Warehouse inicial
+1 y linea de venta de 90; al anular, Warehouse queda en 91,
+legacy en 91 y se registra ANULACION_VENTA de +90 con
+referencia VENTA-<id>. La conciliacion queda sin diferencias.
+Por tanto, la ruta actual no omite el reingreso ni explica
+por si sola el resultado Warehouse 1 / legacy 91 observado.
+
+Hipotesis que requieren cotejo con la base de PC beta:
+la anulacion se hizo antes de la integracion/migracion
+Warehouse, la app desplegada usaba una version anterior, o
+una escritura legacy directa no paso por el trigger vigente.
+Devolver al principal en vez del deposito de venta podria
+ser un problema de ubicacion fisica, pero no deberia producir
+por si mismo una diferencia del total Warehouse vs legacy.
+
+Para atribuir el +90 a una venta concreta, buscar movimientos
+VENTA-<id> y ANULACION_VENTA con la misma referencia, comparar
+cantidades y fecha, y revisar si la anulacion coincide con
+la diferencia. Si no existe ANULACION_VENTA, revisar version
+ejecutada, triggers instalados y auditoria/historial. La
+pantalla de detalle de ventas borra las lineas de ventas
+anuladas, por lo que el movimiento historico es clave para
+reconstruir la operacion.
+
+Los movimientos por anulacion aparecen como usuario Sistema;
+conviene mejorar la atribucion del usuario autenticado, pero
+esto no causa el descuadre de cantidades.
+==================================================
+
+AJUSTE UI - MATERIAS PRIMAS
+FECHA: 05/10/2026
+--------------------------------------------------
+Se movio el panel “OPERACIONES DE STOCK” a la celda inferior
+de la columna de lista, conforme a la indicacion visual del
+usuario. Se mantiene el comportamiento de Entrada, Salida y
+Ajuste Exacto. Se renombro el boton “Nuevo” a “Limpiar
+campos”; conserva el callback existente clear_form y no
+crea registros.
+
+Verificacion tecnica: importacion del modulo correcta,
+sin errores Pylance ni errores de sintaxis. Pendiente
+confirmacion visual del usuario en la ventana de Materias
+Primas.
+==================================================
+
+==================================================
+LIC-001 / LIC-A01 - DEFINICION COMERCIAL INICIAL
+FECHA: 06/10/2026
+==================================================
+
+DECISION CONFIRMADA POR EL USUARIO
+--------------------------------------------------
+Esta matriz comercial reemplaza el esquema provisional
+BASE/PREMIUM registrado anteriormente.
+
+Los planes comerciales quedan organizados de forma
+acumulativa:
+
+GRATUITO
+- Ventas.
+- Caja.
+- Stock básico en el Depósito Principal.
+- Productos/catálogo como dependencia necesaria para
+  vender y operar stock.
+- Configuración de datos generales del comercio,
+  apariencia, unidades y dispositivos.
+
+NEGOCIO = GRATUITO +
+- Reportes.
+- Permisos controlados para usuarios empleados.
+- Multi Depósito.
+- Versión online.
+- Clientes y Cuentas Corrientes.
+- Proveedores y Compras.
+- Historial de Ventas.
+- Dashboard.
+- Tareas.
+- Facturación.
+- Alertas avanzadas de stock.
+- Datos fiscales y condiciones avanzadas.
+
+INTEGRAL = NEGOCIO +
+- Gestión industrial de Materias Primas.
+- Compras de Materias Primas.
+- Productos Terminados industriales.
+- BOM.
+- Producción / Fabricación.
+- Lotes y trazabilidad operativa.
+- Calidad, asignada a Integral cuando se implemente.
+
+CORE
+--------------------------------------------------
+Seguridad, auditoría, backup/restore, integridad
+transaccional y registros/movimientos internos necesarios
+para las funciones habilitadas no se bloquean por licencia.
+Que una vista de consulta pertenezca a un plan no elimina
+los registros internos necesarios para mantener la
+integridad de las operaciones de otros planes.
+
+DISPONIBILIDAD - NO CONFUNDIR CON EL PLAN
+--------------------------------------------------
+- Reportes es actualmente una pantalla placeholder.
+- Facturación también está actualmente como pantalla
+  placeholder.
+- La versión online no está implementada; LR-ARCH sigue
+  pendiente.
+- Calidad es futura y aún no está implementada.
+- La asignación comercial a un plan no habilita ni permite
+  ofrecer una capacidad que todavía no existe.
+- Materias Primas, Productos Terminados, BOM, Producción,
+  Lotes y Multi Depósito están presentes en el workspace.
+
+CONTINUIDAD LIC-A01
+--------------------------------------------------
+Esta definición fija la clasificación comercial inicial;
+no cierra todavía el mapa técnico función → View → Service
+→ Repository → dependencias → CORE/plan.
+
+PRIMER TRAZADO TÉCNICO
+--------------------------------------------------
+- Permisos: AccountsView → UserService → UserRepository →
+  permisos_usuario. Se almacenan seis banderas de permisos.
+- En el código revisado, el único control efectivo localizado
+  es puede_configurar al eliminar tareas; las otras banderas
+  no muestran consumidores en app. La pantalla de asignación
+  no equivale por sí sola a autorización aplicada en toda la UI.
+- Por lo tanto, “permisos controlados a empleados” está
+  asignado comercialmente a Negocio, pero su cobertura actual
+  requiere auditoría y trabajo antes de considerarlo completo.
+- RawMaterialPurchaseService pertenece funcionalmente a
+  Integral. Usa RawMaterialPurchaseRepository,
+  WarehouseRepository, WarehouseReconciliationService y
+  AuditService. Sus movimientos, auditoría e integridad son
+  dependencias internas que no deben deshabilitarse si sostienen
+  operaciones habilitadas de otros planes.
+
+DECISIONES DE PERMISOS
+--------------------------------------------------
+- Dueño conserva acceso total y omite permisos individuales.
+- Gratuito permite solamente la cuenta Dueño.
+- Negocio e Integral permiten empleados sin límite de cantidad.
+- Las autorizaciones son individuales por empleado, sin
+  perfiles reutilizables en esta primera versión.
+- En Negocio e Integral, el empleado nuevo parte con acceso
+  a los módulos Ventas y Caja; los demás módulos requieren
+  habilitación explícita del Dueño.
+- Las acciones sensibles parten denegadas aunque el empleado
+  tenga acceso al módulo correspondiente.
+- Abrir/cerrar Caja y registrar egresos requieren autorización.
+- Anular ventas, editar ventas cerradas, aplicar descuentos o
+  precios manuales y vender a cuenta corriente requieren
+  autorización explícita.
+- Debe controlarse acceso por módulo y acción en UI y en
+  servicios; ocultar controles no constituye autorización.
+- En el downgrade a Gratuito, las cuentas Empleado quedan
+  conservadas pero sin inicio de sesión hasta renovar.
+- Los permisos actualmente existentes no alcanzan esta matriz:
+  requiere ampliación y auditoría; no asumir que ya está
+  implementada.
+
+DECISIONES DE VENCIMIENTO Y DATOS
+--------------------------------------------------
+- Vencida o inválida una licencia Negocio/Integral, downgrade
+  directo a Gratuito. Conservar todos los datos; impedir nuevas
+  operaciones de los planes pagos, pero permitir consulta y
+  exportación. En Gratuito, el stock operativo queda limitado
+  al Depósito Principal; secundarios siguen consultables y
+  exportables.
+- Toda transacción atómica iniciada antes del cambio de estado
+  puede completarse; las siguientes operaciones pagas se
+  bloquean.
+- Licencia dañada/no validable: degradar a Gratuito, avisar y
+  registrar el evento sin bloquear datos, ventas ni caja.
+- Vencimiento a las 23:59:59 de la fecha local de vencimiento,
+  usando la zona IANA fijada al emitir/activar la licencia, no
+  la zona mutable de Windows.
+- Retroceso del reloj local mayor a 24 horas respecto del último
+  registro UTC de la misma licencia: primera ocurrencia registra
+  y muestra advertencia sin degradar; segunda ocurrencia de esa
+  licencia invalida y baja a Gratuito, indicando consultar al
+  vendedor para corregir un cambio accidental o adquirir licencia.
+
+DECISIONES DE VERSIÓN ONLINE
+--------------------------------------------------
+- Negocio permite operar offline hasta 24 horas consecutivas
+  desde la última conexión válida; reconectar correctamente
+  reinicia el período.
+- Durante esas 24 horas se encolan operaciones de todos los
+  módulos para sincronizar al reconectar.
+- Pasado el plazo sin conexión, se permite solo consulta hasta
+  restablecer comunicación.
+- Ante conflicto de sincronización no sobrescribir cambios:
+  conservar el intento y requerir resolución explícita.
+- Transferir/reemplazar una instalación requiere que el vendedor
+  emita renovación/transferencia firmada y desactive la
+  instalación anterior.
+
+Pendiente auditar:
+- validar este mapa contra pruebas de integración por capacidad;
+- completar pruebas de permisos, licencia, reloj, downgrade y
+  escenarios online/offline enumerados en el mapa técnico.
+
+No implementar LicenseService hasta terminar la auditoría
+técnica y resolver los pendientes de alcance.
+==================================================
+
+==================================================
+LIC-A01 - MAPA TÉCNICO Y AUDITORÍA DE PERMISOS
+FECHA: 06/10/2026
+ESTADO: MAPA ESTÁTICO COMPLETADO; CAPACIDADES Y LICENCIAS NO IMPLEMENTADAS
+==================================================
+
+ALCANCE DEL MAPA
+--------------------------------------------------
+Basado en app/application.py, imports/llamadas de vistas,
+servicios y repositorios presentes en el workspace. “Nivel”
+es la clasificación comercial decidida; CORE incluye las
+dependencias necesarias que no se pueden deshabilitar si
+una capacidad Gratuito permanece operativa.
+
+CAPACIDADES Y CADENAS
+--------------------------------------------------
+GRATUITO
+- Ventas: SalesView → SalesService → SalesRepository.
+  Dependencias cruzadas: CashService/CashRepository,
+  ProductService/ProductRepository → WarehouseService/
+  WarehouseRepository para existencias; ClientService/
+  ClientRepository, ConfigService/ConfigRepository,
+  RecoveryService/RecoveryRepository y AuditService/
+  AuditRepository. Acciones de cuenta corriente y acciones
+  sensibles de venta pertenecen a Negocio y requieren
+  autorización separada sin bloquear el cobro básico.
+- Caja: CashView → CashService → CashRepository;
+  AuditService/AuditRepository. Apertura/cierre y egresos
+  están en este nivel funcionalmente, pero empleados los
+  requieren autorizados según la matriz.
+- Catálogo: ProductsView → ProductService →
+  ProductRepository; además ConfigService/ConfigRepository,
+  AuditService/AuditRepository. ProductService.get_units
+  lee unidades desde ProductRepository.
+  La escritura de stock comercial depende de WarehouseService
+  y WarehouseRepository, incluso en modo de un depósito.
+- Stock básico: GestionStockView → StockService →
+  StockRepository. Existencia operativa comercial proviene de
+  Warehouse/WarehouseStock y WarehouseRepository. Alertas
+  avanzadas son Negocio; el mantenimiento interno necesario
+  para coherencia del stock permanece CORE.
+- Configuración Gratuito: SettingsView → ConfigService →
+  ConfigRepository; BrandingService usa ConfigService;
+  UnitService → UnitRepository. Se limita a datos generales,
+  apariencia, unidades y dispositivos. Seguridad, auditoría
+  y datos esenciales para preservar la instalación son CORE.
+
+NEGOCIO
+- Clientes: ClientsView → ClientService → ClientRepository;
+  AuditService/AuditRepository.
+- Cuentas Corrientes: CustomerAccountsView →
+  CustomerAccountService → CustomerAccountRepository, con
+  CashService/CashRepository y auditoría.
+- Proveedores y Compras: SuppliersView → SupplierService →
+  SupplierRepository; PurchasesView → PurchaseService →
+  PurchaseRepository + AuditService/AuditRepository.
+  PurchaseRepository usa WarehouseRepository para recepción
+  en Depósito Principal. PurchasesView también importa
+  app.database.get_connection directamente: excepción de
+  arquitectura que debe considerarse en migraciones/provider.
+- Multi Depósito: WarehousesView → WarehouseService →
+  WarehouseRepository + AuditRepository; conciliación vía
+  WarehouseReconciliationService → WarehouseRepository.
+  WarehouseService y WarehouseReconciliationService también
+  usan get_connection directamente. Ajustes, transferencias,
+  movimientos y principal/secundarios dependen de Warehouse.
+- Historial: SalesHistoryView → SalesService →
+  SalesRepository; el constructor actual no recibe usuario.
+- Dashboard: DashboardView → DashboardService →
+  DashboardRepository.
+- Tareas: TasksView → TaskService → TaskRepository +
+  AuditService/AuditRepository.
+- Reportes y Facturación: PlaceholderView, sin servicio ni
+  repositorio funcional en la ruta registrada actualmente.
+- Online: sin RemoteProvider, API, cola offline ni repositorio
+  de sincronización encontrados en el código actual; LR-ARCH
+  sigue siendo diseño, no capacidad implementada.
+- Datos fiscales y condiciones avanzadas usan SettingsView →
+  ConfigService/ConfigRepository; la asignación Negocio no
+  convierte estos controles en una autorización hoy existente.
+
+INTEGRAL
+- Materias Primas: RawMaterialsView → RawMaterialService →
+  RawMaterialRepository + AuditService/AuditRepository.
+- Compras MP: RawMaterialPurchasesView →
+  RawMaterialPurchaseService → RawMaterialPurchaseRepository,
+  WarehouseRepository, WarehouseReconciliationService y
+  AuditService. El servicio abre get_connection directamente
+  para ejecutar la recepción atómica.
+- Productos Terminados: FinishedProductsView →
+  FinishedProductService → FinishedProductRepository;
+  asociación comercial usa ProductService y WarehouseService.
+- BOM: BomView → BomService → BomRepository.
+- Producción: ProductionView → ProductionService →
+  ProductionRepository; también BomService/BomRepository.
+  ProductionRepository usa WarehouseRepository y
+  AuditRepository y escribe lotes/trazabilidad en la misma
+  transacción. Esos registros son dependencia CORE de
+  integridad cuando la producción está habilitada.
+- Lotes: LotsView → LotService → LotRepository +
+  AuditService/AuditRepository.
+- TraceabilityService → TraceabilityRepository existe, pero
+  no se encontró una vista ni consumidor conectado a ese
+  servicio; la producción escribe actualmente en trazabilidad
+  desde ProductionRepository. No habilitar una capacidad
+  consultable basándose solo en que el servicio exista.
+- Calidad: sin vista/servicio/repositorio funcional; futuro,
+  Integral cuando se implemente.
+
+CORE / SOPORTE TRANSVERSAL
+--------------------------------------------------
+- Login: LoginView → UserService → UserRepository;
+  UserRepository verifica contraseña con infrastructure.security.
+- Auditoría: AuditService → AuditRepository; llamada transversal.
+- BackupService copia DB_PATH al filesystem, limpia copias y
+  audita; create_backup se invoca desde FusionaApp. Existe
+  restore_backup en servicio pero no se encontró ruta UI que
+  lo invoque. Validar restore real antes de afirmar cobertura.
+- Diagnóstico: DiagnosticsView → DiagnosticService →
+  DiagnosticRepository, con ConfigService, CacheService y
+  BrandingService.
+- First run: FirstRunSetupView → SetupService →
+  UserRepository y ConfigService/ConfigRepository.
+- Datos de prueba: SettingsView → TestDataService →
+  SeedRepository, ConfigService/ConfigRepository y
+  CacheService.
+- Administración de usuarios: AccountsView →
+  UserService/UserRepository + AuditService; se registra solo
+  para Dueño.
+- La lógica de conciliación, movimientos, auditoría e
+  integridad de un módulo no se debe licenciar como UI premium
+  si es necesaria para los datos y flujos de niveles inferiores.
+
+AUDITORÍA DE PERMISOS - ESTADO REAL DEL CÓDIGO
+--------------------------------------------------
+1. Database define seis flags en permisos_usuario:
+   puede_configurar, puede_editar_productos,
+   puede_editar_stock, puede_ver_movimientos,
+   puede_abrir_cerrar_caja, puede_registrar_egresos.
+2. AccountsView muestra checkboxes y persiste flags por
+   UserService.save_permissions → UserRepository. No carga
+   los flags guardados al escribir el usuario en el campo ni
+   hay callback de selección; los checkboxes quedan inicialmente
+   desmarcados, por lo que una edición puede sobrescribir valores
+   previos inadvertidamente.
+   Su save_permissions verifica rol Dueño. Cuenta es una
+   vista solo registrada para Dueño.
+3. Alta de empleado en AccountsView crea seis flags en cero;
+   Dueño se crea con flags en uno. First-run asigna todos los
+   flags al Dueño inicial.
+4. UserRepository.authenticate selecciona solo usuarios y
+   devuelve dict(usuario); no carga ni adjunta permisos.
+   No se encontró otro cargador de permisos en login/app.
+5. Único consumidor de autorización localizado:
+   TasksView.delete_selected consulta
+   self.user["permisos"]["puede_configurar"], con excepción
+   para Dueño. Como login no adjunta permisos, empleado queda
+   sin ese permiso incluso si el flag está guardado.
+6. No se encontraron consumidores de los otros cinco flags.
+   CashService/CashView no verifican permisos en open/close/
+   egresos; productos/stock/movimientos tampoco hacen
+   verificación de esas banderas en sus servicios.
+7. Application registra las vistas operativas para empleado
+   y Dueño por igual; no hay filtrado por permiso en navegación
+   ni control general en show_view. Solo Cuentas, Configuración,
+   Movimientos y Diagnóstico se registran condicionalmente por
+   rol Dueño. SalesHistoryView recibe solo content y no recibe
+   usuario en su constructor.
+8. No se encontró política central ni enforcement transversal
+   en services/repositories ni suite específica de permisos.
+9. SalesHistoryView llama a SalesService.adjust_sale_item y
+   cancel_sale_and_restock sin pasar usuario ni permiso.
+   Esas operaciones del servicio tampoco reciben identidad ni
+   autorizan según permiso. El flag is_owner solo se pasa al
+   filtrar historial de tickets; no es un control general de
+   acciones de ventas.
+
+DICTAMEN DE PERMISOS
+--------------------------------------------------
+La matriz solicitada NO está implementada efectivamente.
+Los seis campos actuales son almacenamiento y UI de
+administración, no control de acceso completo. No atribuir
+garantías de seguridad a ocultamiento de botones. Antes de
+licenciar Negocio/Integral se requiere resolver carga de
+permisos en autenticación, permisos por módulo/acción,
+enforcement en los puntos de servicio/repositorio relevantes,
+pruebas de bypass y protección Dueño. Conservar los datos
+actuales y migrar defaults explícitamente; no inferir permisos
+por ausencia de filas.
+
+ESCENARIOS DE ACEPTACIÓN PREVIOS A LICENSERVICE
+--------------------------------------------------
+PERMISOS
+- Empleado Gratuito: login denegado; Dueño Gratuito: puede
+  vender, operar Caja y efectuar stock básico en Principal.
+- Empleado Negocio/Integral nuevo: Ventas y Caja visibles;
+  acciones Caja sensibles, módulos y acciones sensibles
+  denegados hasta concesión explícita.
+- Cada permiso se prueba permitido/denegado por UI y llamada
+  directa al servicio; denegar debe dejar DB, stock, caja,
+  auditoría y movimientos consistentes y no mutados.
+- Dueño opera sin flags o con flags en cero; empleado no
+  adquiere privilegios por falsificar el diccionario UI.
+- Casos explícitos: abrir/cerrar Caja, egreso, editar catálogo,
+  ajustar stock, ver movimientos, cambiar configuración,
+  anular/editar venta, descuento/precio manual, cuenta corriente,
+  administrar depósito/transferir, compras, producción y cuentas.
+
+VIGENCIA, RELOJ Y DOWNGRADE
+- Vigente hasta 23:59:59 local inclusive en la zona IANA
+  firmada; validar instante exacto de expiración y día siguiente,
+  cambios de zona Windows y transición DST.
+- Vencer Negocio o Integral: cambio directo a Gratuito,
+  empleados sin login, Dueño conserva acceso, datos premium
+  consultables/exportables y sin eliminación; nuevas escrituras
+  premium denegadas, operaciones Gratuito en Principal permitidas.
+- Transacción atómica iniciada antes de vencer puede completar;
+  una nueva transacción premium iniciada después se rechaza.
+- Licencia inválida/dañada o firma incorrecta: aviso y evento
+  auditado, downgrade a Gratuito, acceso a datos/ventas/caja,
+  sin success-shaped fallback de licencia válida.
+- Retroceso UTC mayor de 24 h: primera incidencia persistida
+  por license_id solo advierte y mantiene plan; segunda
+  incidencia de la misma licencia invalida y degrada. Probar
+  reinicio de app, manipulación repetida y licencia renovada.
+- Renovación firmada suma un mes sobre vencimiento técnico
+  vigente; transferencia firmada desactiva installation_id
+  anterior y prueba replay/reuso de licencia.
+
+ONLINE / OFFLINE
+- Conectividad válida establece last_success UTC. Hasta 24 h
+  consecutivas permite encolar escrituras de todos los módulos;
+  reconexión válida reinicia plazo.
+- Tras 24 h sin conexión, todas las escrituras bloqueadas y
+  consultas permitidas; no aparentar persistencia/sincronización.
+- En reconexión: aplicar idempotencia/reintentos sin duplicar
+  venta, compra, movimiento, producción ni auditoría; preservar
+  orden/dependencias transaccionales.
+- Conflicto concurrente: no sobrescribir; intento conservado,
+  visible y resoluble; prueba con dos clientes y el mismo registro.
+- Probar corte durante commit, reinicio con cola pendiente,
+  pérdida de respuesta después de commit, licencia vencida
+  mientras está offline y reactivación después de reconectar.
+
+ESTADO Y SIGUIENTE ETAPA
+--------------------------------------------------
+Mapa estático de módulos/dependencias y auditoría de uso de
+permisos asentados. Riesgos probados por inspección: login no
+carga permisos, enforcement incompleto y módulos no disponibles
+que aparecen como placeholders/servicios sin ruta UI.
+No hay implementación ni suite de Licenses/offline/permisos
+que valide los escenarios anteriores. LIC-A01 solo se podrá
+cerrar cuando se decida si el trabajo de enforcement de
+permisos forma parte del alcance actual y se resuelvan
+dependencias/alcances ambiguos del plan.
+==================================================
+
+==================================================
+LIC-A01.3 / LIC-A01.4
+PERMISOS EFECTIVOS Y ENDURECIMIENTO DE COMPRAS
+FECHA: 20/10/2026
+==================================================
+
+OBJETIVO
+--------------------------------------------------
+Avanzar sobre LIC-A01 mediante la implementación
+real de permisos, carga de permisos en login,
+enforcement en UI y Services, y saneamiento de
+operaciones críticas de Compras.
+
+TRABAJO COMPLETADO
+--------------------------------------------------
+
+AUTENTICACIÓN Y PERMISOS
+
+✅ UserRepository.authenticate()
+ahora carga permisos_usuario.
+
+✅ Login entrega user["permisos"].
+
+✅ UserService amplió:
+- get_permissions()
+
+✅ AccountsView:
+- carga permisos existentes
+- permite visualizar permisos actuales
+- conserva edición de permisos
+
+--------------------------------------------------
+
+LIC-A01.4 - SALES
+
+✅ SalesHistoryView recibe current_user.
+
+✅ Implementado:
+- can_modify_sales()
+
+✅ Bloqueadas para empleados sin permiso:
+- editar línea
+- eliminar línea
+- anular venta
+
+✅ SalesService endurecido.
+
+Nuevos controles:
+- adjust_sale_item()
+- cancel_sale_and_restock()
+
+Validado:
+✅ Dueño
+✅ Empleado sin permisos
+
+--------------------------------------------------
+
+LIC-A01.4 - CAJA
+
+✅ CashView valida:
+
+- abrir caja
+- cerrar caja
+- registrar egresos
+
+✅ CashService endurecido.
+
+Controles agregados:
+- open()
+- close()
+- register_action()
+
+Validado:
+✅ Dueño
+✅ Empleado con/sin permisos
+
+--------------------------------------------------
+
+LIC-A01.4 - PRODUCTOS
+
+✅ Puede_editar_productos implementado.
+
+Bloqueadas:
+- altas
+- modificaciones
+- activación
+- desactivación
+
+✅ ProductService endurecido.
+
+Validado:
+✅ Dueño
+✅ Empleado con/sin permisos
+
+--------------------------------------------------
+
+LIC-A01.4 - STOCK
+
+✅ Puede_editar_stock implementado.
+
+Bloqueadas:
+- configuraciones de stock
+- alertas manuales
+- ajustes de stock
+
+✅ StockService endurecido.
+
+Protecciones:
+- save_stock_config()
+- create_manual_alert()
+- acknowledge_alert()
+
+Incidente corregido:
+create_manual_alert()
+usaba producto_id/tipo inexistentes.
+
+Estado:
+✅ Resuelto
+
+--------------------------------------------------
+
+LIC-A01.4 - USUARIOS
+
+✅ UserService.save_permissions()
+requiere usuario Dueño.
+
+✅ Eliminado bypass por llamada directa.
+
+--------------------------------------------------
+
+LIC-A01.4 - COMPRAS
+
+✅ PurchaseService protegido.
+
+Controles:
+- save_order()
+- receive_order()
+- cancel_order()
+
+✅ SuppliersView protegido mediante
+puede_configurar.
+
+--------------------------------------------------
+
+MEJORAS FUNCIONALES COMPRAS
+
+Compras permitía:
+
+- crear línea
+- guardar orden
+
+pero NO:
+
+- editar línea
+- eliminar línea
+
+Se implementó:
+
+✅ selección real de líneas
+✅ edición de líneas
+✅ eliminación de líneas
+✅ recalculo automático de totales
+
+--------------------------------------------------
+
+PROTECCIÓN DE INTEGRIDAD DE COMPRAS
+
+Implementado:
+
+✅ bloqueo de eliminación cuando:
+cantidad_recibida > 0
+
+✅ bloqueo de modificación cuando:
+cantidad_recibida > 0
+
+✅ estado actual de orden almacenado:
+current_order_state
+
+✅ restricciones por estado:
+
+Borrador
+- modificar
+- agregar
+- eliminar
+
+Pendiente
+- modificar
+- agregar
+- eliminar
+
+Parcialmente recibida
+- NO modificar
+- NO eliminar
+- NO agregar
+
+Completada
+- NO modificar
+- NO eliminar
+- NO agregar
+
+--------------------------------------------------
+
+MEJORAS UX COMPRAS
+
+✅ Selección visual de líneas.
+
+✅ Botones:
+Agregar
+Modificar
+Eliminar
+
+normalizados visualmente.
+
+✅ Layout validado en resolución
+1366x768.
+
+VALIDACIÓN
+--------------------------------------------------
+
+Usuario confirma desde UI:
+
+✅ permisos funcionando
+✅ ventas protegidas
+✅ caja protegida
+✅ productos protegidos
+✅ stock protegido
+✅ usuarios protegidos
+✅ compras protegidas
+
+✅ edición de líneas compras
+✅ eliminación de líneas compras
+✅ validación visual aprobada
+
+DICTAMEN
+--------------------------------------------------
+
+LIC-A01.3
+✅ COMPLETADO
+
+LIC-A01.4
+🟢 AVANCE MAYORITARIAMENTE COMPLETADO
+
+RIESGO PRINCIPAL ACTUAL
+--------------------------------------------------
+
+Persisten módulos sin auditoría completa de
+autorizaciones:
+
+- CustomerAccounts
+- Clientes
+- Warehouses
+- Producción
+- Materias Primas
+- Compras MP
+
+CONTINUIDAD PARA PRÓXIMA SESIÓN
+--------------------------------------------------
+
+1. Continuar LIC-A01.4.
+
+2. Auditar:
+   - CustomerAccountService
+   - ClientService
+   - WarehouseService
+
+3. Revisar enforcement en:
+   - ProductionService
+   - RawMaterialPurchaseService
+   - RawMaterialService
+
+4. Ejecutar matriz LIC-A01.5
+   (pruebas sistemáticas de permisos).
+
+ESTADO GENERAL
+
+APTO PARA BETA CONTROLADA
+
+LIC-A01:
+EN PROGRESO AVANZADO
+==================================================
+
+==================================================
+MD-09B · DEPÓSITO OPERATIVO PERSISTENTE
+FECHA: 25/10/2026
+==================================================
+
+OBJETIVO
+--------------------------------------------------
+Iniciar la transición necesaria para MD-10,
+incorporando persistencia explícita del depósito
+operativo utilizado por las operaciones de compra.
+
+MOTIVACIÓN
+--------------------------------------------------
+La auditoría confirmó que el sistema todavía no
+persistía el depósito utilizado en compras ni en
+compras de materias primas.
+
+En consecuencia no era posible implementar
+correctamente:
+
+MD-10
+Reversas al depósito original
+
+porque no existía fuente de verdad persistida
+para determinar el depósito receptor original.
+
+--------------------------------------------------
+ESQUEMA DE DATOS
+
+Implementado:
+
+✅ ordenes_compra.warehouse_id
+
+✅ ordenes_compra_mp.warehouse_id
+
+Migración validada sobre bases existentes.
+
+Órdenes históricas migradas al depósito principal
+para mantener compatibilidad.
+
+--------------------------------------------------
+COMPRAS MP
+
+Implementado:
+
+✅ selector de depósito receptor
+
+✅ carga automática de depósitos activos
+
+✅ persistencia de warehouse_id
+
+✅ recepción continúa operativa
+
+Validación:
+
+Compras MP
+↓
+Nueva Orden
+↓
+Guardar
+↓
+Recepcionar
+
+Resultado:
+
+✅ correcto
+
+--------------------------------------------------
+COMPRAS
+
+Implementado:
+
+✅ selector de depósito receptor
+
+✅ integración de warehouse_id en save_order()
+
+✅ compatibilidad con órdenes existentes
+
+Hallazgos UI detectados y corregidos:
+
+✅ superposición Estado / Proveedor
+
+✅ reorganización visual del formulario
+
+✅ resumen de proveedor movido al panel izquierdo
+
+✅ mejora de aprovechamiento del espacio
+
+--------------------------------------------------
+PRODUCCIÓN
+
+Hallazgo funcional corregido:
+
+Las órdenes de producción se persistían
+correctamente pero no se recuperaban al reiniciar.
+
+Implementado:
+
+✅ get_orders()
+✅ refresh_orders()
+✅ carga automática
+✅ persistencia visual
+
+Además:
+
+✅ estado Pendiente
+✅ estado Completada
+
+--------------------------------------------------
+PT ↔ PRODUCTO COMERCIAL
+
+Hallazgo derivado del endurecimiento LIC-A01.
+
+Corrección aplicada:
+
+✅ WarehouseService
+✅ WarehouseRepository
+
+Compatibilidad restaurada entre:
+
+Producto Terminado
+↔
+Producto Comercial
+
+Validación:
+
+✅ asociación correcta
+
+✅ auditoría correcta
+
+✅ sin traceback
+
+--------------------------------------------------
+ESTADO MD-09B
+
+Fase 1
+Persistencia DB
+
+✅ COMPLETADA
+
+Fase 2
+Selector UI
+
+🟢 EN PROGRESO AVANZADO
+
+--------------------------------------------------
+SIGUIENTE ETAPA
+
+MD-09B
+
+Persistir warehouse_id real en:
+
+✅ Compras
+✅ Compras MP
+
+y reutilizar ese dato para:
+
+MD-10
+Reversas por depósito
+
+--------------------------------------------------
+DICTAMEN
+
+APTO PARA CONTINUAR CON MD-09B
+
+==================================================
+
+==================================================
+FUSIONA 1.8
+QC-01 → QC-04
+CALIDAD POR LOTES
+FECHA: 27/10/2026
+==================================================
+
+RESUMEN EJECUTIVO
+--------------------------------------------------
+Se completó la implementación operativa inicial
+del módulo FUSIONA 1.8 Calidad.
+
+La calidad quedó integrada directamente sobre
+la entidad LOTES sin introducir nuevas tablas ni
+nuevas entidades de control independientes.
+
+El sistema ahora permite:
+
+✅ Estado de calidad por lote
+✅ Aprobación de lotes
+✅ Rechazo de lotes
+✅ Bloqueo de lotes
+✅ Observaciones de calidad
+✅ Usuario de calidad
+✅ Fecha de calidad
+✅ Motivo normalizado
+✅ Auditoría de cambios de calidad
+✅ Restricción de ventas a lotes APROBADOS
+
+--------------------------------------------------
+QC-01
+ESTADOS DE CALIDAD
+--------------------------------------------------
+
+Implementado en tabla:
+
+lotes
+
+Nuevos campos:
+
+✅ estado_calidad
+✅ usuario_calidad
+✅ fecha_calidad
+✅ observacion_calidad
+
+Estados implementados:
+
+PENDIENTE
+APROBADO
+RECHAZADO
+BLOQUEADO
+
+Resultado:
+
+Producción
+↓
+Lote generado
+↓
+Estado = PENDIENTE
+
+--------------------------------------------------
+QC-01.1
+RESTRICCIÓN DE VENTA
+--------------------------------------------------
+
+LotRepository.get_available_lot()
+
+ahora permite únicamente:
+
+estado_calidad='APROBADO'
+
+Resultado:
+
+✅ lote aprobado vendible
+✅ lote rechazado no vendible
+✅ lote bloqueado no vendible
+
+--------------------------------------------------
+QC-02
+OPERACIÓN DE CALIDAD
+--------------------------------------------------
+
+LotsView ampliado.
+
+Implementado:
+
+✅ selección de lote
+✅ panel detalle
+✅ aprobación
+✅ rechazo
+✅ bloqueo
+
+Validación funcional UI:
+
+✅ aprobada
+
+--------------------------------------------------
+QC-02.1
+EXPERIENCIA DE USUARIO
+--------------------------------------------------
+
+Implementado:
+
+✅ resaltado visual de lote seleccionado
+✅ botones normalizados:
+   Aprobar
+   Rechazar
+   Bloquear
+
+Validación UI:
+
+✅ aprobada
+
+--------------------------------------------------
+QC-03
+EVIDENCIA Y AUDITORÍA
+--------------------------------------------------
+
+Implementado:
+
+✅ observación obligatoria para:
+   RECHAZADO
+   BLOQUEADO
+
+✅ observación opcional para:
+   APROBADO
+
+Implementado:
+
+CALIDAD_APROBADA
+CALIDAD_RECHAZADA
+CALIDAD_BLOQUEADA
+
+en auditoría.
+
+--------------------------------------------------
+QC-03.1
+VENTANA OPERATIVA DE CALIDAD
+--------------------------------------------------
+
+Se eliminó simpledialog estándar.
+
+Implementado:
+
+Ventana CTk propia de FUSIONA.
+
+Características:
+
+✅ tamaño controlado
+✅ campo de observación ampliado
+✅ flujo consistente con la interfaz
+✅ botones visibles sin redimensionar
+
+Validación UI:
+
+✅ aprobada
+
+--------------------------------------------------
+QC-04
+MOTIVOS NORMALIZADOS
+--------------------------------------------------
+
+Implementado:
+
+motivo_calidad
+
+Motivos disponibles:
+
+ENVASE
+CONTAMINACION
+TEMPERATURA
+PROCESO
+PESO
+ROTULADO
+ANALISIS_PENDIENTE
+OTRO
+
+Persistencia validada.
+
+Detalle de lote muestra:
+
+✅ motivo
+✅ observación
+✅ usuario
+✅ fecha
+
+--------------------------------------------------
+RIESGOS
+--------------------------------------------------
+
+R-005 Trazabilidad incompleta
+
+Estado:
+🟢 MITIGADO
+
+R-008 Lote sin origen
+
+Estado:
+🟢 MITIGADO
+
+R-009 Lote sin destino
+
+Estado:
+🟢 MITIGADO
+
+R-012 Movimientos no auditados
+
+Estado:
+🟢 MITIGADO
+
+--------------------------------------------------
+ESTADO FUSIONA 1.8
+--------------------------------------------------
+
+QC-01 ✅
+QC-02 ✅
+QC-03 ✅
+QC-03.1 ✅
+QC-04 ✅
+
+--------------------------------------------------
+SIGUIENTE ETAPA
+--------------------------------------------------
+
+QC-05
+SCRAP / DISPOSICIÓN
+
+Objetivo:
+
+RECHAZADO
+↓
+SCRAP
+↓
+Ajuste de stock
+↓
+Movimiento de lote
+↓
+Auditoría
+
+==================================================
+DICTAMEN
+==================================================
+
+FUSIONA 1.8
+AVANCE SIGNIFICATIVO
+
+Estado:
+🟢 APTO PARA CONTINUAR
+
+Calidad por lote:
+OPERATIVA
+
+Ventas bloqueadas para
+lotes no aprobados:
+VALIDADO
+
+==================================================
+AUDITOR FUSIONA ERP
+QC-04 COMPLETADO
+
+==================================================
+FUSIONA 1.8
+QC-05 SCRAP / DISPOSICIÓN
+FECHA: 27/10/2026
+==================================================
+
+RESUMEN EJECUTIVO
+--------------------------------------------------
+Se completó el circuito operativo de disposición
+de lotes rechazados.
+
+Hasta esta etapa los lotes RECHAZADOS o
+BLOQUEADOS permanecían con stock disponible,
+aunque no eran vendibles.
+
+Se incorpora el concepto operativo:
+
+RECHAZADO
+↓
+SCRAP
+↓
+stock_disponible = 0
+↓
+movimiento de lote
+↓
+auditoría
+
+--------------------------------------------------
+QC-05
+SCRAP DE LOTES
+--------------------------------------------------
+
+Implementado:
+
+✅ botón SCRAP
+
+✅ motivo obligatorio
+
+✅ observación obligatoria
+
+✅ movimiento de lote SCRAP
+
+✅ auditoría CALIDAD_SCRAP
+
+✅ stock_disponible = 0
+
+--------------------------------------------------
+COMPORTAMIENTO
+--------------------------------------------------
+
+SCRAP
+
+Resultado:
+
+✅ estado_calidad = SCRAP
+
+✅ stock_disponible = 0
+
+✅ lote excluido de ventas
+
+✅ movimiento histórico preservado
+
+✅ auditoría preservada
+
+--------------------------------------------------
+VALIDACIÓN FUNCIONAL
+--------------------------------------------------
+
+Prueba:
+
+Lote RECHAZADO
+↓
+SCRAP
+↓
+Observación obligatoria
+↓
+Confirmar
+
+Resultado:
+
+✅ Estado SCRAP
+
+✅ Stock disponible = 0
+
+✅ Movimiento de lote generado
+
+✅ Auditoría generada
+
+--------------------------------------------------
+RIESGOS
+--------------------------------------------------
+
+R-005
+Trazabilidad incompleta
+
+Estado:
+🟢 MITIGADO
+
+R-008
+Lote sin origen
+
+Estado:
+🟢 MITIGADO
+
+R-009
+Lote sin destino
+
+Estado:
+🟢 MITIGADO
+
+R-012
+Movimientos no auditados
+
+Estado:
+🟢 MITIGADO
+
+--------------------------------------------------
+DECISIÓN FUNCIONAL
+--------------------------------------------------
+
+Se evaluó introducir:
+
+PENDIENTE
+↓
+APROBADO
+↓
+LIBERADO
+↓
+VENTA
+
+Decisión:
+
+❌ DESCARTADO
+
+Motivo:
+
+Aumenta complejidad operativa sin aportar
+beneficio significativo
+
+==================================================
+REPORTES
+APERTURA OFICIAL
+FECHA: 28/10/2026
+==================================================
+
+DECISIÓN ESTRATÉGICA
+--------------------------------------------------
+Finalizada la primera versión operativa de Calidad
+(QC-01 a QC-05), se decide suspender la incorporación
+de nuevos estados operativos.
+
+Se analizó implementar:
+
+APROBADO
+↓
+LIBERADO
+↓
+VENTA
+
+Resultado:
+
+DESCARTADO
+
+Motivo:
+
+La complejidad agregada no aporta valor proporcional
+para el escenario PyME objetivo de FUSIONA ERP.
+
+Definición vigente:
+
+APROBADO = VENDIBLE
+
+--------------------------------------------------
+NUEVA ETAPA ABIERTA
+--------------------------------------------------
+
+REPORTES
+
+Objetivo:
+
+Convertir la información ya capturada por el ERP
+en información gerencial para la toma de decisiones.
+
+--------------------------------------------------
+ESTRATEGIA DE IMPLEMENTACIÓN
+--------------------------------------------------
+
+Se adopta una metodología orientada a desarrollo
+asistido por IA desde VS Code minimizando costo de
+tokens y cantidad de iteraciones.
+
+Regla:
+
+Implementar una etapa completa
+↓
+Validación manual desde UI
+↓
+Auditoría
+↓
+Continuar
+
+No realizar validaciones parciales por repositorio
+o por método individual.
+
+--------------------------------------------------
+ROADMAP REPORTES
+--------------------------------------------------
+
+REP-01
+Dashboard Ejecutivo
+
+Contenido:
+
+✅ Ventas hoy
+✅ Caja
+✅ Clientes
+✅ Producción
+✅ Calidad
+✅ Alertas
+
+Validación:
+
+REP-01A
+
+--------------------------------------------------
+
+REP-02
+Ventas
+
+Contenido:
+
+✅ Ventas por período
+✅ Formas de pago
+✅ Ranking productos
+✅ Ranking clientes
+✅ Productos menos vendidos
+
+Validación:
+
+REP-02A
+
+--------------------------------------------------
+
+REP-03
+Inventario
+
+Contenido:
+
+✅ Existencias
+✅ Valorización
+✅ Stock crítico
+✅ Multi depósito
+✅ Inventario consolidado
+
+Validación:
+
+REP-03A
+
+--------------------------------------------------
+
+REP-04
+Compras
+
+Contenido:
+
+✅ Compras por proveedor
+✅ Ranking proveedores
+✅ Evolución de costos
+✅ Compras MP
+
+Validación:
+
+REP-04A
+
+--------------------------------------------------
+
+REP-05
+Producción
+
+Contenido:
+
+✅ Producción por período
+✅ Consumo MP
+✅ Producción por producto
+
+Validación:
+
+REP-05A
+
+--------------------------------------------------
+
+REP-06
+Calidad
+
+Contenido:
+
+✅ Estados calidad
+✅ Motivos
+✅ SCRAP
+✅ Usuario calidad
+
+Validación:
+
+REP-06A
+
+--------------------------------------------------
+
+REP-07
+Trazabilidad
+
+Contenido:
+
+✅ Lote → Cliente
+✅ Cliente → Lote
+✅ MP → Lote → Cliente
+
+Validación:
+
+REP-07A
+
+--------------------------------------------------
+ORDEN DE EJECUCIÓN
+--------------------------------------------------
+
+Sprint 1
+REP-01
+
+↓
+
+Validación única UI
+
+↓
+
+Sprint 2
+REP-02 + REP-03
+
+↓
+
+Validación única UI
+
+↓
+
+Sprint 3
+REP-04 + REP-05
+
+↓
+
+Validación única UI
+
+↓
+
+Sprint 4
+REP-06 + REP-07
+
+↓
+
+Validación única UI
+
+--------------------------------------------------
+CRITERIO DE CIERRE REPORTES
+--------------------------------------------------
+
+REP-01 ✅
+REP-02 ✅
+REP-03 ✅
+REP-04 ✅
+REP-05 ✅
+REP-06 ✅
+REP-07 ✅
+
+==================================================
+DICTAMEN
+==================================================
+
+CALIDAD:
+OPERATIVA
+
+REPORTES:
+ABIERTO
+
+SIGUIENTE HITO:
+
+REP-01
+DASHBOARD EJECUTIVO
+
+==================================================
+AUDITOR FUSIONA ERP
+REPORTES ABIERTO
+==================================================
+
+==================================================
+ACTUALIZACIÓN OFICIAL REPORTES
+FECHA: 02/11/2026
+==================================================
+
+RESUMEN DE AVANCE
+--------------------------------------------------
+Se completó la etapa funcional del módulo REPORTES
+con implementación por capa y reutilización de
+información ya existente en el ERP.
+
+Se consolidó una superficie única de reportes con:
+- selector principal por tipo de reporte
+- filtros dinámicos por reporte activo
+- panel de resultados compartido
+- exportación contextual por formato (Excel, CSV, JSON, XML)
+
+--------------------------------------------------
+ETAPAS AVANZADAS
+--------------------------------------------------
+REP-01 Dashboard Ejecutivo ✅
+REP-02 Ventas ✅
+REP-03 Inventario ✅
+REP-04 Compras ✅
+REP-05 Producción ✅
+REP-06 Calidad ✅
+REP-07 Trazabilidad ✅
+
+--------------------------------------------------
+ARQUITECTURA APLICADA
+--------------------------------------------------
+UI
+↓
+Services
+↓
+Repositories
+↓
+Database
+
+Se respetó la regla de no lógica de negocio en view,
+no SQL en services y no duplicación de modelos ni tablas.
+
+--------------------------------------------------
+MEJORAS INCORPORADAS
+--------------------------------------------------
+- Alineación de filtros para evitar corte visual
+- Soporte de rango de fechas en Dashboard y Ventas
+- Exportación más rica con contenido operativo real
+- Nombres automáticos de archivo con timestamp
+- Reportes reutilizando información almacenada en:
+  ventas, compras, stock, producción, lotes, trazabilidad, calidad
+
+--------------------------------------------------
+VALIDACIÓN TÉCNICA
+--------------------------------------------------
+Se validó mediante compilación del módulo y
+smoke test de datasets de Dashboard, Ventas,
+Calidad y Trazabilidad.
+
+Resultado: OK
+
+--------------------------------------------------
+DICTAMEN ACTUAL
+--------------------------------------------------
+REPORTES: COMPLETADO
+
+Siguiente paso operativo recomendado:
+- preparar paquete para beta tester
+- verificar flujo de exportación y visualización en entorno real
+
+==================================================
+AUDITOR FUSIONA ERP
+REPORTES COMPLETADO
+==================================================
+
+==================================================
+ACTUALIZACIÓN DE MÓDULO
+DEPÓSITOS / INVENTARIO
+FECHA: 17/11/2026
+==================================================
+
+Se registraron y aplicaron ajustes en la vista de depósitos e inventario,
+con foco en la operativa multi-depósito y su control de permisos.
+
+ARCHIVOS Y ÁREAS IMPACTADAS
+--------------------------------------------------
+- app/views/warehouses.py
+- app/services/warehouse_service.py
+- app/services/warehouse_reconciliation_service.py
+
+CAMBIOS APLICADOS
+--------------------------------------------------
+✅ control de permisos por rol para administración de depósitos
+✅ creación, selección, activación y marcado como principal
+✅ refresco de inventario y movimientos por depósito
+✅ transferencia entre depósitos con validación de origen/destino/artículo
+✅ ajuste exacto de stock con motivo obligatorio y auditoría
+✅ conciliación visual entre Warehouse y stock legacy
+✅ mensajes de confirmación y warning para validaciones operativas
+
+RESULTADO OPERATIVO
+--------------------------------------------------
+La pantalla de depósitos queda alineada con el flujo de negocio real del ERP:
+- administración controlada por permisos
+- operación de stock por depósito
+- trazabilidad de movimientos
+- manejo de diferencias sin mutar saldos legacy
+
+ESTADO
+--------------------------------------------------
+REGISTRADO
+
+DICTAMEN
+--------------------------------------------------
+APROBADO PARA CONTINUAR EN MULTI DEPÓSITO
+
+==================================================
+
+==================================================
+ACTUALIZACIÓN UX
+MÓDULO: VENTAS
+FECHA: 17/11/2026
+==================================================
+
+Se reubicó el selector de depósito en la vista de ventas.
+
+CAMBIO APLICADO
+--------------------------------------------------
+- El selector quedó alineado horizontalmente con Cliente.
+- Se ubicó en el extremo derecho de la fila.
+- Se eliminó la fila independiente que ocupaba el selector.
+- Se conservaron las opciones y el comportamiento existentes.
+
+VALIDACIÓN
+--------------------------------------------------
+- Sintaxis de app/views/sales.py: OK
+- Pruebas focalizadas del carrito de ventas: OK (2 pruebas)
+
+ESTADO
+--------------------------------------------------
+COMPLETADO
+
+==================================================
+
+==================================================
+REVISIÓN DE ESTADO DEL SOFTWARE Y ROADMAP
+FECHA: 21/11/2026
+==================================================
+
+ESTADO DOCUMENTADO
+--------------------------------------------------
+Según el último cierre registrado:
+- FUSIONA 1.0 a 1.8: completados.
+- REPORTES REP-01 a REP-07: completados.
+- Preparación para beta tester / release controlado: próximo hito,
+  aún sin confirmación de despliegue.
+
+CAMBIOS RECIENTES DE VENTAS
+--------------------------------------------------
+- Selector de depósito integrado a la fila de cliente, alineado a la
+  derecha.
+- Encabezado ARTÍCULO SELECCIONADO alineado con Artículos de la venta.
+- No se modificaron reglas de negocio.
+
+VALIDACIÓN EJECUTADA
+--------------------------------------------------
+- Suite completa: 35 pruebas; 25 aprobadas y 10 con error.
+- Los 10 errores ocurren en setUp de pruebas de Warehouse/Producción:
+  los tests invocan WarehouseService.create(código, nombre), mientras
+  la firma vigente exige usuario, código y nombre.
+- Pruebas focalizadas tests.test_sales_cart_merge: 2 aprobadas.
+- Sintaxis de app/views/sales.py: validada.
+
+PENDIENTES PARA CIERRE
+--------------------------------------------------
+- Alinear las pruebas de Warehouse/Producción con el contrato actual
+  del servicio y repetir la suite completa.
+- Ejecutar validación manual de UI, permisos, Caja, Ventas y Producción
+  en el entorno beta.
+- Confirmar transferencia/instalación del paquete beta, resultado de
+  inicio y operaciones, y preservación de la base del tester.
+- Verificación de MD-10: parcial / incompleto. La anulación de ventas
+  usa el warehouse_id persistido en la venta, pero la prueba existente
+  solo cubre el depósito principal.
+- La recepción de compras obtiene el depósito principal en vez de leer
+  el warehouse_id persistido en la orden; cancelar la orden solo cambia
+  su estado y no revierte existencias.
+- La recepción de Compras MP tampoco consume el warehouse_id persistido
+  en la orden: la UI llama al servicio sin depósito y este usa el principal.
+- README.txt continúa describiendo FUSIONA 1.0 / Alfa Interna y requiere
+  sincronización con el estado posterior de FUSIONA 1.8 y Reportes.
+
+PAQUETE BETA - VISTA PREVIA
+--------------------------------------------------
+- Se ejecutó PREPARAR_PAQUETE_PC_TESTER.ps1 en modo Preview con corte
+  2026-11-15, fecha de última actualización instalada confirmada por el
+  usuario.
+- Resultado: 4 candidatos: app/views/products.py,
+  app/views/purchases.py, app/views/sales.py y app/views/warehouses.py.
+- La vista previa terminó correctamente; al generar el paquete, el
+  sandbox denegó la creación de staging en la carpeta padre del repositorio.
+- No se generó ni copió ningún archivo. No usar la vista previa como si
+  fuera un paquete entregado.
+
+DICTAMEN
+--------------------------------------------------
+ROADMAP FUNCIONAL REGISTRADO: FUSIONA 1.0–1.8 Y REPORTES COMPLETADOS.
+MD-10: PARCIAL; NO APROBADO.
+RELEASE CONTROLADO: PENDIENTE DE VALIDACIÓN TÉCNICA Y MANUAL.
+
+SIGUIENTE PASO
+--------------------------------------------------
+Corregir MD-10 para que recepción y reversas de Compras y Compras MP
+respeten el depósito original; agregar pruebas de depósito no principal.
+Después generar el delta desde 2026-11-15 cuando el sandbox permita crear
+el staging fuera del repositorio, actualizar los tests incompatibles,
+repetir la suite y realizar la validación manual. Registrar el despliegue
+solo tras confirmar paquete, base de datos y operaciones.
+
+==================================================
+
+==================================================
+ACTUALIZACIÓN DE CONTINUIDAD
+FECHA: 25/11/2026
+==================================================
+
+ALCANCE
+--------------------------------------------------
+Se documentan los avances recientes de impresión, licenciamiento y
+preparación beta, junto con las verificaciones y límites confirmados.
+Esta actualización no confirma una nueva instalación en el tester.
+
+IMPRESIÓN USB Y COM
+--------------------------------------------------
+- Se agregó envío ESC/POS RAW por la cola de impresión de Windows para
+  impresoras USB instaladas, conservando el transporte serial COM.
+- La selección/prueba de impresora, el ticket no fiscal y la reimpresión
+  se conectaron al servicio compartido.
+- Las pruebas focalizadas de impresión pasaron y Windows enumeró la cola
+  NexusPOS. No se registra una impresión física de ticket como validada.
+
+LICENCIAMIENTO FIRMADO
+--------------------------------------------------
+- Se incorporó soporte para licencias Ed25519 firmadas y licencias
+  perpetuas, además del generador CLI offline en license_manager.
+- Las pruebas focalizadas del emisor y del verificador pasaron usando
+  claves temporales.
+- El ID confirmado para el betatester es FUSIONA-AR-A090C97E.
+- No se generó una licencia real ni se inicializaron claves de producción.
+  La clave privada no debe distribuirse al tester.
+
+PAQUETE BETA Y DEPENDENCIAS
+--------------------------------------------------
+- PREPARAR_PAQUETE_PC_TESTER.ps1 excluye la carpeta license_manager y
+  omite PREPARAR_BETA.bat; conserva la excepción de la clave pública
+  requerida por el verificador.
+- Se validó la sintaxis de PowerShell y se comprobaron las reglas de
+  exclusión. La vista previa completa no se ejecutó por la política local
+  que bloquea scripts .ps1; no se generó ni transfirió un paquete nuevo.
+- INSTALAR_FUSIONA.bat recrea .venv e instala las versiones fijadas en
+  requirements-lock.txt. Pip reconoció las 19 dependencias; el flujo se
+  recomienda para los testers, pero no se ejecutó en sus equipos.
+
+IDENTIFICADOR DE INSTALACIÓN
+--------------------------------------------------
+- InstallationService genera un sufijo aleatorio de 8 caracteres
+  hexadecimales (32 bits) y InstallationRepository lo conserva en
+  configuracion dentro de fusiona.db.
+- Reinstalar dependencias no cambia el ID si se preserva la misma base.
+  Una base nueva genera otro ID; copiar la misma base a dos equipos
+  duplica deliberadamente el identificador.
+- No existe un registro global que garantice unicidad absoluta entre
+  instalaciones independientes; las colisiones aleatorias son posibles.
+
+DICTAMEN
+--------------------------------------------------
+IMPRESIÓN USB/COM: IMPLEMENTADA; PRUEBAS FOCALIZADAS APROBADAS.
+LICENCIAMIENTO FIRMADO/PERPETUO: IMPLEMENTADO; SIN CLAVES DE PRODUCCIÓN.
+EXCLUSIONES DEL PAQUETE: REGLAS VERIFICADAS; PREVIEW NUEVO PENDIENTE.
+INSTALACIÓN EN BETATESTER Y TRANSFERENCIA DE RELEASE: NO CONFIRMADAS.
+
+==================================================
+
+==================================================
+ROADMAP LR-ARCH
+MODALIDAD LOCAL / REMOTO
+FECHA DE INICIO: 14/12/2026
+==================================================
+
+ANÁLISIS DE CONTINUIDAD
+--------------------------------------------------
+
+LR-ARCH conserva las decisiones aprobadas el 25/09/2026:
+
+✅ La arquitectura UI → Services → Repositories permanece válida.
+✅ H-A009 aporta una base favorable para la abstracción.
+✅ No se reemplazarán ni descartarán los Repositories.
+✅ No se expondrá sqlite3.Connection al cliente remoto.
+✅ El remoto ejecutará operaciones de negocio mediante API versionada.
+✅ El motor de persistencia del servidor podrá migrar SQLite → PostgreSQL
+   sin modificar sustancialmente al cliente.
+
+Evidencia técnica verificada:
+
+- 29 Repositories utilizan get_connection()/SQLite.
+- Existe una conexión directa y una excepción conn=None en AuditRepository.
+- Existen operaciones transaccionales reales con BEGIN IMMEDIATE:
+  - ventas
+  - compras
+  - compras de materias primas
+  - producción
+  - ajustes y transferencias de stock
+- Existe numeración local en ventas, órdenes de compra y lotes.
+- InstallationService ya genera un ID persistente FUSIONA-AR-XXXXXXXX.
+- No existe configuración técnica LOCAL/REMOTO separada de la configuración
+  funcional.
+- No existe LocalProvider.
+- No existe RemoteProvider.
+- No existe API versionada ni servidor remoto.
+- No existe control distribuido de concurrencia con expected_version.
+
+DICTAMEN DEL ANÁLISIS
+--------------------------------------------------
+
+La implementación remota no debe comenzar por reemplazar
+Repositories ni por traducir SQL a HTTP.
+
+Debe comenzar por crear una frontera de modo y datos que permita:
+
+LOCAL
+↓
+LocalProvider
+↓
+SQLite
+
+REMOTO
+↓
+RemoteProvider
+↓
+API /api/v1/
+↓
+Servidor FUSIONA
+↓
+Motor de persistencia
+
+La configuración técnica deberá resolverse antes de
+initialize_database(), BackupService y demás servicios que abran la base.
+
+PRINCIPIO DE ETAPAS
+--------------------------------------------------
+
+No aprobar una etapa si no tiene:
+
+1. Contrato documentado.
+2. Prueba técnica focalizada.
+3. Validación de persistencia.
+4. Validación de errores.
+5. Auditoría del resultado.
+6. Evidencia registrada en la bitácora.
+
+FASE 0
+PREPARACIÓN Y BASELINE
+--------------------------------------------------
+
+LR-R0A
+Corregir las 10 pruebas incompatibles actuales de Warehouse/Producción
+antes de incorporar una segunda superficie de persistencia.
+
+LR-R0B
+Alinear README.txt y documentación con el estado real de la beta.
+
+LR-R0C
+Definir la matriz de módulos críticos que serán migrados primero:
+
+- autenticación
+- usuarios/permisos
+- configuración técnica
+- stock
+- ventas
+- compras
+- compras de materias primas
+- producción
+- lotes
+- trazabilidad
+- auditoría
+
+LR-R0D
+Registrar el estado de cobertura y los casos que deben pasar en modo
+LOCAL sin cambios funcionales.
+
+Cierre:
+
+- Suite relevante aprobada.
+- UI LOCAL validada.
+- Baseline de comportamiento definido.
+
+FASE 1
+CONFIGURACIÓN Y BORDE LOCAL
+--------------------------------------------------
+
+LR-01
+Configuración técnica LOCAL/REMOTO.
+
+Debe separar:
+
+- instalación
+- modo de operación
+- ruta SQLite LOCAL
+- servidor
+- puerto
+- HTTPS
+- usuario
+- credencial/token
+- nombre de equipo
+- timeout
+
+La configuración funcional seguirá mediante ConfigService.
+
+LR-02
+Contratos independientes de SQLite.
+
+Crear contratos de lectura y operación sin sqlite3.Row,
+sqlite3.Connection ni SQL en sus firmas.
+
+LR-03
+LocalProvider.
+
+Encapsular:
+
+- get_connection()
+- Repositories SQLite
+- transacciones locales
+- numeraciones locales
+- auditoría local
+
+Resultado esperado:
+
+Services no conocen dónde ni cómo se persisten los datos.
+
+FASE 2
+OPERACIONES ATÓMICAS Y CONCURRENCIA
+--------------------------------------------------
+
+LR-04
+Contratos de operaciones transaccionales.
+
+Comenzar con operaciones críticas:
+
+- CreateSale
+- ReceivePurchase
+- ReceiveRawMaterialPurchase
+- ExecuteProduction
+- AdjustStock
+- TransferStock
+- CreateLot
+- CancelSale
+
+Cada operación deberá tener como unidad HTTP una transacción completa.
+
+LR-05
+Concurrencia y versionado optimista.
+
+Aplicar versionado a entidades editables y operaciones críticas:
+
+- expected_version
+- condición de actualización
+- respuesta CONFLICT
+- recarga de cambios
+- cancelación sin sobrescritura silenciosa
+
+LR-06
+Identidad de instalación y equipo.
+
+Completar y estabilizar:
+
+- installation_id
+- equipo
+- usuario autenticado
+- sesión
+- fecha/hora servidor
+
+Evitar duplicar el mismo installation_id por instalaciones independientes.
+
+FASE 3
+CLIENTE REMOTO
+--------------------------------------------------
+
+LR-07
+RemoteProvider y cliente HTTP.
+
+Implementar una frontera de transporte desacoplada de la UI:
+
+- operaciones de negocio
+- serialización JSON
+- timeout
+- reintentos controlados
+- manejo de sesión
+- confirmación antes de considerar éxito
+
+LR-11
+Errores remotos.
+
+Mapear explícitamente:
+
+- pérdida de conexión
+- timeout
+- servidor detenido
+- autenticación inválida
+- sesión vencida
+- usuario sin permisos
+- conflicto
+- error de base
+- error transaccional
+
+LR-12
+Probar conexión.
+
+Agregar prueba técnica desde configuración con:
+
+- DNS/servidor
+- HTTPS
+- autenticación
+- latencia
+- disponibilidad
+- resultado visible y accionable
+
+FASE 4
+SERVIDOR Y API
+--------------------------------------------------
+
+LR-08
+API versionada /api/v1/.
+
+Primera infraestructura recomendada:
+
+- contrato OpenAPI
+- validación de entrada
+- serialización
+- health/check
+- transacciones
+- numeración
+- respuesta unificada
+
+LR-09
+Autenticación, usuarios y permisos.
+
+El servidor deberá validar:
+
+- identidad
+- instalación
+- equipo
+- usuario
+- rol
+- permiso por operación
+- vigencia de sesión/licencia
+
+LR-10
+Auditoría servidor.
+
+Toda operación remota deberá registrar:
+
+- usuario
+- installation_id
+- equipo
+- operación
+- entidad
+- registro
+- valor anterior
+- valor nuevo
+- fecha/hora servidor
+- resultado
+
+FASE 5
+VALIDACIÓN DISTRIBUIDA
+--------------------------------------------------
+
+LR-13
+Pruebas multi-PC y concurrencia.
+
+Escenarios obligatorios:
+
+- dos PCs modifican el mismo registro
+- dos PCs crean venta simultáneamente
+- dos PCs reciben compra simultáneamente
+- dos PCs producen simultáneamente
+- dos PCs ajustan stock
+- pérdida de conexión durante confirmación
+- timeout y reenvío de operación
+- servidor detenido
+- sesión vencida
+- usuario sin permiso
+- conflicto optimista
+
+FASE 6
+DURABILIDAD Y MIGRACIÓN
+--------------------------------------------------
+
+Preparar PostgreSQL solamente después de estabilizar:
+
+- API
+- contratos
+- transacciones
+- auditoría
+- identidad
+- permisos
+- concurrencia
+- pruebas multi-PC
+
+Migración objetivo:
+
+REMOTO → API → PostgreSQL
+
+El motor nuevo será interno del servidor.
+El cliente debe mantener el mismo contrato de operaciones.
+
+ORDEN RECOMENDADO DE EJECUCIÓN
+--------------------------------------------------
+
+Primero:
+
+LR-R0A Baseline técnico
+LR-R0B Documentación
+LR-R0C Matriz crítica
+LR-R0D Cobertura LOCAL
+LR-01 Configuración técnica
+LR-02 Contratos independientes
+LR-03 LocalProvider
+
+Segundo:
+
+LR-04 Operaciones transaccionales
+LR-05 Concurrencia
+LR-06 Instalación/equipo
+
+Tercero:
+
+LR-09 Autenticación/permisos
+LR-10 Auditoría servidor
+LR-08 API /api/v1/
+LR-07 RemoteProvider
+
+Cuarto:
+
+LR-11 Errores remotos
+LR-12 Probar conexión
+LR-13 Pruebas multi-PC
+
+No iniciar LR-08 antes de cerrar LR-01, LR-02, LR-03 y LR-04.
+No iniciar LR-13 antes de resolver LR-05, LR-09 y LR-10.
+
+SIGUIENTE SESIÓN
+--------------------------------------------------
+
+Abrir LR-R0A como primera tarea ejecutable:
+
+- corregir las firmas de pruebas de Warehouse/Producción
+- ejecutar la suite relevante
+- registrar aprobación o fallos residuales
+- congelar el baseline LOCAL
+
+Estado LR-ARCH:
+EN PREPARACIÓN
+
+El roadmap está registrado.
+La implementación remota todavía no comenzó.
+
+==================================================
+AUDITOR FUSIONA ERP
+ROADMAP LR-ARCH INICIADO
+==================================================

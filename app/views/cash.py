@@ -2,6 +2,7 @@ import customtkinter as ctk
 from tkinter import messagebox
 from app.services.cash_service import CashService
 from app.services.config_service import ConfigService
+from app.utils.formatters import format_money
 
 class CashView(ctk.CTkFrame):
     def __init__(self, master, user):
@@ -42,7 +43,7 @@ class CashView(ctk.CTkFrame):
         ctk.CTkLabel(self.closed,text="Medio").pack(anchor="w",padx=18,pady=(8,4))
         self.open_medium=ctk.CTkOptionMenu(
             self.closed,
-            values=["Efectivo","Transferencia","Otro"]
+            values=["Efectivo","Transferencia","MercadoPago","Tarjeta","Combinado","Otro"]
         )
         self.open_medium.set("Efectivo")
         self.open_medium.pack(fill="x",padx=18)
@@ -88,10 +89,22 @@ class CashView(ctk.CTkFrame):
 
         self.action_medium=ctk.CTkOptionMenu(
             actions,
-            values=["Efectivo","Transferencia","Otro"]
+            values=["Efectivo","Transferencia","MercadoPago","Tarjeta","Combinado","Otro"]
         )
         self.action_medium.set("Efectivo")
         self.action_medium.pack(side="left",padx=8)
+
+        self.search_entry = ctk.CTkEntry(self.opened, placeholder_text="Buscar por concepto, medio o importe")
+        self.search_entry.pack(fill="x", padx=18, pady=(0, 8))
+        self.search_entry.bind("<KeyRelease>", lambda _event: self.refresh())
+
+        self.filter_medium = ctk.CTkOptionMenu(
+            self.opened,
+            values=["Todos","Efectivo","Transferencia","MercadoPago","Tarjeta","Combinado","Otro"]
+        )
+        self.filter_medium.set("Todos")
+        self.filter_medium.pack(fill="x", padx=18, pady=(0, 8))
+        self.filter_medium.configure(command=lambda _value: self.refresh())
 
         ctk.CTkButton(
             actions,
@@ -115,6 +128,12 @@ class CashView(ctk.CTkFrame):
         ).pack(side="left",padx=8)
 
     def open_cash(self):
+        if not self.can_operate_cash():
+            messagebox.showerror(
+                "Sin permiso",
+                "No tenés permiso para abrir caja."
+            )
+            return
         try:
             amount=float(self.open_amount.get().replace(",","."))
         except:
@@ -129,6 +148,30 @@ class CashView(ctk.CTkFrame):
         self.refresh()
 
     def register_action(self):
+        permissions = self.user.get(
+            "permisos",
+            {}
+        )
+
+        tipo_actual = (
+            "ingreso"
+            if self.action_type.get() == "Ingreso"
+            else "egreso"
+        )
+
+        if (
+            tipo_actual == "egreso"
+            and self.user.get("rol") != "dueno"
+            and not permissions.get(
+                "puede_registrar_egresos",
+                0
+            )
+        ):
+            messagebox.showerror(
+                "Sin permiso",
+                "No tenés permiso para registrar egresos."
+            )
+            return
         try:
             amount=float(self.action_amount.get().replace(",","."))
         except:
@@ -152,6 +195,12 @@ class CashView(ctk.CTkFrame):
         self.refresh()
 
     def close_cash(self):
+        if not self.can_operate_cash():
+            messagebox.showerror(
+                "Sin permiso",
+                "No tenés permiso para cerrar caja."
+            )
+            return
         try:
             declared=float(self.close_declared.get().replace(",","."))
         except:
@@ -164,13 +213,15 @@ class CashView(ctk.CTkFrame):
 
         messagebox.showinfo(
             "Caja cerrada",
-            f"Calculado: ${result['calculado']:.2f}\nDeclarado: ${result['declarado']:.2f}\nDiferencia: ${result['diferencia']:.2f}"
+            f"Calculado: {format_money(result['calculado'])}\nDeclarado: {format_money(result['declarado'])}\nDiferencia: {format_money(result['diferencia'])}"
         )
         self.close_declared.delete(0,"end")
         self.refresh()
 
     def refresh(self):
-        summary=CashService.get_summary()
+        summary = CashService.get_summary()
+        search_term = self.search_entry.get().strip().lower() if hasattr(self, "search_entry") else ""
+        filter_medium = self.filter_medium.get() if hasattr(self, "filter_medium") else "Todos"
 
         self.closed.pack_forget()
         self.opened.pack_forget()
@@ -179,40 +230,71 @@ class CashView(ctk.CTkFrame):
             self.closed.pack(fill="x")
             return
 
-        self.opened.pack(fill="both",expand=True)
+        self.opened.pack(fill="both", expand=True)
 
-        rows=summary["movements"]
-        balance=summary["balance"]
+        rows = summary["movements"]
+        balance = summary["balance"]
+
+        filtered_rows = []
+        for r in rows:
+            medium_value = str(r.get("medio") or "")
+            normalized_medium = medium_value.strip()
+
+            matches_text = not search_term or (
+                search_term in (r.get("concepto") or "").lower()
+                or search_term in normalized_medium.lower()
+                or search_term in str(r.get("importe", "")).lower()
+            )
+            matches_medium = filter_medium == "Todos" or normalized_medium == filter_medium
+            if matches_text and matches_medium:
+                filtered_rows.append(r)
+
         self.status.configure(
-            text=f"🔓 CAJA ABIERTA | Saldo actual: ${balance:.2f}",
+            text=f"🔓 CAJA ABIERTA | Saldo actual: {format_money(balance)}",
             text_color="green"
         )
 
-        low = float(ConfigService.get("caja_fondo_bajo","5000"))
-        target = float(ConfigService.get("caja_resto_objetivo","20000"))
+        low = float(ConfigService.get("caja_fondo_bajo", "5000"))
+        target = float(ConfigService.get("caja_resto_objetivo", "20000"))
 
         if balance < low:
             self.alert.configure(
-                text=f"⚠ CAJA CON FONDO BAJO | Objetivo de resto: ${target:.2f}",
+                text=f"⚠ CAJA CON FONDO BAJO | Objetivo de resto: {format_money(target)}",
                 text_color="red"
             )
         elif balance < target:
             self.alert.configure(
-                text=f"⚠ RESTO DE CAJA POR DEBAJO DEL OBJETIVO: ${target:.2f}",
+                text=f"⚠ Resto de caja bajo | Objetivo: {format_money(target)}",
                 text_color="orange"
             )
         else:
             self.alert.configure(
-                text=f"✓ Resto de caja suficiente | Objetivo: ${target:.2f}",
+                text=f"✓ Resto de caja suficiente | Objetivo: {format_money(target)}",
                 text_color="green"
             )
 
         self.box.configure(state="normal")
-        self.box.delete("1.0","end")
-        for r in rows:
-            sign="+" if r["tipo"]=="ingreso" else "-"
+        self.box.delete("1.0", "end")
+        for r in filtered_rows:
+            sign = "+" if r["tipo"] == "ingreso" else "-"
+            medio = r.get("medio") or "-"
             self.box.insert(
                 "end",
-                f"{r['fecha']} | {r['concepto']} | {r['medio'] or '-'} | {sign}${r['importe']:.2f}\n"
+                f"{r['fecha']} | {r['concepto']} | Medio: {medio} | {sign}{format_money(r['importe'])}\n"
             )
         self.box.configure(state="disabled")
+
+    def can_operate_cash(self):
+
+        if self.user.get("rol") == "dueno":
+            return True
+
+        return bool(
+            self.user.get(
+                "permisos",
+                {}
+            ).get(
+                "puede_abrir_cerrar_caja",
+                0
+            )
+        )

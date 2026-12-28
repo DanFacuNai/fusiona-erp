@@ -348,6 +348,7 @@ class TasksView(ctk.CTkFrame):
             return
 
         TaskService.delete(
+            self.user,
             task["id"]
         )
 

@@ -8,14 +8,16 @@ class AuditService:
         user,
         action,
         module,
-        detail=""
+        detail="",
+        conn=None
     ):
 
         AuditRepository.log(
             user,
             action,
             module,
-            detail
+            detail,
+            conn=conn
         )
 
     @staticmethod

@@ -1,11 +1,59 @@
 import customtkinter as ctk
+
+from datetime import datetime, timezone
 from tkinter import messagebox
 
 from app.services.product_service import ProductService
 from app.services.config_service import ConfigService
 from app.services.audit_service import AuditService
+from app.utils.formatters import format_money
 
 class ProductsView(ctk.CTkFrame):
+    @staticmethod
+    def build_product_summary(rows):
+        active = sum(1 for r in rows if r.get("activo") in (1, True, "1"))
+        inactive = sum(1 for r in rows if r.get("activo") not in (1, True, "1"))
+        return f"Activos: {active} | Inactivos: {inactive}"
+
+    @staticmethod
+    def sort_products_by_id_desc(rows):
+        return sorted(rows, key=lambda r: int(r.get("id", 0)), reverse=True)
+    
+    def can_edit_products(self):
+
+        if self.user.get("rol") == "dueno":
+            return True
+
+        return bool(
+            self.user.get(
+                "permisos",
+                {}
+            ).get(
+                "puede_editar_productos",
+                0
+            )
+        )
+
+    @staticmethod
+    def format_stock_quantity(value):
+        formatted = f"{float(value):.3f}".rstrip("0").rstrip(".")
+        return "0" if formatted in ("", "-0") else formatted
+
+    @staticmethod
+    def format_price_updated_at(value):
+        if not value:
+            return "-"
+
+        try:
+            updated_at = datetime.fromisoformat(str(value))
+        except ValueError:
+            return str(value)
+
+        if updated_at.tzinfo is None:
+            updated_at = updated_at.replace(tzinfo=timezone.utc)
+
+        return updated_at.astimezone().strftime("%d-%m-%Y %H:%M:%S")
+
     def __init__(self, master, current_user):
         super().__init__(master, fg_color="transparent")
         self.user = current_user
@@ -55,8 +103,17 @@ class ProductsView(ctk.CTkFrame):
         wrapper.grid_rowconfigure(0, weight=1)
         wrapper.grid_columnconfigure(0, weight=1)
 
-        scroll = ctk.CTkScrollableFrame(wrapper, corner_radius=16)
-        scroll.grid(row=0, column=0, sticky="nsew")
+        self.new_scroll = ctk.CTkScrollableFrame(
+            wrapper,
+            corner_radius=16
+        )
+        self.new_scroll.grid(
+            row=0,
+            column=0,
+            sticky="nsew"
+        )
+
+        scroll = self.new_scroll
 
         ctk.CTkLabel(
             scroll,
@@ -73,31 +130,67 @@ class ProductsView(ctk.CTkFrame):
             self.new_widgets[key] = e
             return e
 
-        self.new_code = entry("Código interno", "codigo", "Ej. 0022")
-        self.new_code.bind("<KeyRelease>", lambda e: self.new_suggest("codigo"))
-
-        self.new_bar = entry("Código de barras", "barcode", "Escanear o escribir manualmente")
+        self.new_bar = entry(
+            "Código de barras",
+            "barcode",
+            "Escanear o escribir manualmente"
+        )
         self.new_bar.bind("<KeyRelease>", lambda e: self.new_suggest("barcode"))
+        self.new_bar.bind("<FocusOut>", self.check_barcode_exists)
 
         self.new_bar_mode = ctk.CTkOptionMenu(
             scroll,
             values=["Ingreso manual", "Usar lector"],
             command=self.new_bar_mode_changed
         )
-        self.new_bar_mode.set("Ingreso manual")
-        self.new_bar_mode.pack(fill="x", padx=18, pady=(6,2))
+
 
         self.new_name = entry("Nombre", "nombre", "Ej. Tomate redondo")
         self.new_name.bind("<KeyRelease>", lambda e: self.new_suggest("nombre"))
 
-        ctk.CTkLabel(scroll, text="Unidad").pack(anchor="w", padx=18, pady=(8,4))
+        ctk.CTkLabel(scroll, text="Unidad de medida").pack(anchor="w", padx=18, pady=(8,4))
         units = ProductService.get_units()
         self.new_unit = ctk.CTkOptionMenu(scroll, values=units or ["unidad"])
         self.new_unit.pack(fill="x", padx=18)
 
-        self.new_buy = entry("Precio de compra", "precio_compra", "Ej. 1000,00")
-        self.new_sell = entry("Precio de venta", "precio_venta", "Ej. 1800,00")
-        self.new_stock = entry("Stock inicial", "stock", "Ej. 20")
+        self.new_buy = entry(
+            "Precio COSTO",
+            "precio_compra",
+            "Ej. 1000,00"
+        )
+
+        self.new_profit = entry(
+            "Ganancia %",
+            "ganancia_porcentaje",
+            "Ej. 80"
+        )
+
+        self.new_sell = entry(
+            "Precio PUBLICO",
+            "precio_venta",
+            "Ej. 1800,00"
+        )
+        
+        self.new_sell.bind(
+            "<KeyRelease>",
+            self.update_new_profit_percentage
+        )
+
+        self.new_buy.bind(
+            "<KeyRelease>",
+            self.update_suggested_public_price
+        )
+
+        self.new_profit.bind(
+            "<KeyRelease>",
+            self.update_suggested_public_price
+        )
+
+        self.new_stock = entry(
+            "Stock inicial",
+            "stock",
+            "Ej. 20"
+        )
         self.new_min = entry("Stock mínimo", "stock_min", "Ej. 5")
 
         ctk.CTkLabel(scroll, text="Notas pequeñas").pack(anchor="w", padx=18, pady=(8,4))
@@ -118,6 +211,26 @@ class ProductsView(ctk.CTkFrame):
         if value == "Usar lector":
             self.new_bar.focus_set()
             self.new_info.configure(text="Lector listo. Escaneá ahora. Si el código no cumple la regla configurada, se guardará provisionalmente y se generará una tarea.")
+
+    def check_barcode_exists(self, event=None):
+        barcode = self.new_bar.get().strip()
+        if not barcode:
+            return "break"
+
+        existing = ProductService.get_by_barcode(barcode)
+        if existing:
+            self.new_info.configure(text=f"⚠ Ya existe un producto con ese código de barras: {existing['nombre']}.")
+            messagebox.showwarning(
+                "Producto duplicado",
+                f"Ya existe un producto con ese código de barras: {existing['nombre']}."
+            )
+            self.new_bar.focus_set()
+            self.new_bar.select_range(0, "end")
+            return "break"
+
+        bl = 0
+        self.new_info.configure(text="Código de barras disponible." if bl == 0 else f"Longitud esperada: {bl} caracteres.")
+        return "break"
 
     def new_suggest(self, mode):
         if mode == "nombre":
@@ -143,15 +256,7 @@ class ProductsView(ctk.CTkFrame):
                 self.new_info.configure(text=f"⚠ Ese código ya pertenece a {r['nombre']}.")
             else:
                 self.new_info.configure(
-                    text=f"Condición: {ConfigService.get('codigo_interno_longitud','4')} caracteres" +
-                    (
-                        " · solo números"
-                        if ConfigService.get(
-                            "codigo_interno_numerico",
-                            "1"
-                        ) == "1"
-                        else ""
-                    )
+                    text="Condición: 4 caracteres · solo números"
                 )
         else:
             q = self.new_bar.get().strip()
@@ -162,8 +267,8 @@ class ProductsView(ctk.CTkFrame):
             if r:
                 self.new_info.configure(text=f"⚠ Ese código de barras ya pertenece a {r['nombre']}.")
             else:
-                bl = ConfigService.get("codigo_barras_longitud","0")
-                self.new_info.configure(text="Código de barras disponible." if bl=="0" else f"Longitud esperada: {bl} caracteres.")
+                bl = 0
+                self.new_info.configure(text="Código de barras disponible." if bl == 0 else f"Longitud esperada: {bl} caracteres.")
 
     def num(self, entry):
         try:
@@ -171,7 +276,77 @@ class ProductsView(ctk.CTkFrame):
         except:
             return 0.0
 
+    def update_suggested_public_price(self, event=None):
+        cost_text = (
+            self.new_buy.get()
+            .strip()
+            .replace(",", ".")
+        )
+
+        profit_text = (
+            self.new_profit.get()
+            .strip()
+            .replace(",", ".")
+        )
+
+        if not cost_text or not profit_text:
+            return
+
+        try:
+            cost = float(cost_text)
+            profit = float(profit_text)
+
+            suggested = ProductService.calculate_public_price(
+                cost,
+                profit
+            )
+
+        except (ValueError, TypeError):
+            return
+
+        self.new_sell.delete(0, "end")
+        self.new_sell.insert(
+            0,
+            f"{suggested:.2f}".replace(".", ",")
+        )
+
+    def update_new_profit_percentage(self, event=None):
+        cost_text = (
+            self.new_buy.get()
+            .strip()
+            .replace(",", ".")
+        )
+
+        sell_text = (
+            self.new_sell.get()
+            .strip()
+            .replace(",", ".")
+        )
+
+        if not cost_text or not sell_text:
+            return
+
+        try:
+            profit = ProductService.calculate_profit_percentage(
+                float(cost_text),
+                float(sell_text)
+            )
+        except (ValueError, TypeError):
+            return
+
+        self.new_profit.delete(0, "end")
+        self.new_profit.insert(
+            0,
+            f"{profit:.2f}".rstrip("0").rstrip(".")
+        )
+
     def save_new(self):
+        if not self.can_edit_products():
+            messagebox.showerror(
+                "Sin permiso",
+                "No tenés permiso para crear productos."
+            )
+            return
 
         name = self.new_name.get().strip()
 
@@ -182,19 +357,8 @@ class ProductsView(ctk.CTkFrame):
             )
             return
 
-        code = self.new_code.get().strip() or None
+        code = None
         barcode = self.new_bar.get().strip() or None
-
-        if code:
-
-            r = ProductService.exists_code(code)
-
-            if r:
-                messagebox.showerror(
-                    "Código duplicado",
-                    f"El código ya pertenece a {r['nombre']}."
-                )
-                return
 
         if barcode:
 
@@ -207,38 +371,9 @@ class ProductsView(ctk.CTkFrame):
                 )
                 return
 
-        code_len = int(
-            ConfigService.get(
-                "codigo_interno_longitud",
-                "4"
-            ) or 4
-        )
+        
 
-        numeric = (
-            ConfigService.get(
-                "codigo_interno_numerico",
-                "1"
-            ) == "1"
-        )
-
-        code_ok = (
-            not code
-            or (
-                len(code) == code_len
-                and (
-                    code.isdigit()
-                    if numeric
-                    else True
-                )
-            )
-        )
-
-        bar_len = int(
-            ConfigService.get(
-                "codigo_barras_longitud",
-                "0"
-            ) or 0
-        )
+        bar_len = 0
 
         bar_ok = (
             not barcode
@@ -279,18 +414,10 @@ class ProductsView(ctk.CTkFrame):
         }
 
         pid = ProductService.create_product(
+            self.user,
             product_data
         )
 
-        if not code_ok:
-
-            ProductService.create_review_task(
-                "codigo_interno_revisar",
-                "Revisar código interno",
-                f"{name}: {code}",
-                self.user["usuario"],
-                str(pid)
-            )
 
         if not bar_ok:
 
@@ -325,10 +452,25 @@ class ProductsView(ctk.CTkFrame):
         self.clear_new()
 
     def clear_new(self):
-        for e in [self.new_code,self.new_bar,self.new_name,self.new_buy,self.new_sell,self.new_stock,self.new_min]:
-            e.delete(0,"end")
-        self.new_notes.delete("1.0","end")
+        for e in [
+            self.new_bar,
+            self.new_name,
+            self.new_buy,
+            self.new_profit,
+            self.new_sell,
+            self.new_stock,
+            self.new_min
+        ]:
+            e.delete(0, "end")
+
+        self.new_notes.delete("1.0", "end")
         self.new_info.configure(text="")
+
+        self.after(
+            50,
+            lambda: self.new_scroll._parent_canvas.yview_moveto(0)
+        )
+        self.new_bar.focus_set()
 
     # ---------------- STOCK ----------------
     def build_stock_area(self):
@@ -343,6 +485,8 @@ class ProductsView(ctk.CTkFrame):
         filters = ctk.CTkFrame(frame, fg_color="transparent")
         filters.grid(row=1, column=0, sticky="ew", padx=18)
         filters.grid_columnconfigure(0, weight=1)
+        filters.grid_columnconfigure(1, weight=0)
+        filters.grid_columnconfigure(2, weight=1)
 
         self.stock_search = ctk.CTkEntry(filters, placeholder_text="Buscar por descripción, código, código de barras o unidad")
         self.stock_search.grid(row=0, column=0, sticky="ew", padx=(0,8))
@@ -356,9 +500,30 @@ class ProductsView(ctk.CTkFrame):
         self.stock_filter.set("Todos")
         self.stock_filter.grid(row=0, column=1)
 
+        self.stock_summary = ctk.CTkLabel(filters, text="Activos: 0 | Inactivos: 0", anchor="e", justify="right")
+        self.stock_summary.grid(row=0, column=2, sticky="e", padx=(10, 0))
+
         self.stock_list = ctk.CTkTextbox(frame)
-        self.stock_list.grid(row=3, column=0, sticky="nsew", padx=18, pady=12)
-        self.stock_list.bind("<Button-1>", self.select_stock_line)
+
+
+        self.stock_list.grid(
+            row=3,
+            column=0,
+            sticky="nsew",
+            padx=18,
+            pady=(6, 12)
+        )
+
+
+        self.stock_list._textbox.tag_configure(
+            "selected",
+            background="#3b4a5a"
+        )
+
+        self.stock_list.bind(
+            "<Button-1>",
+            self.select_stock_line
+        )
 
         actions = ctk.CTkFrame(frame, fg_color="transparent")
         actions.grid(row=4, column=0, sticky="ew", padx=18, pady=(0,18))
@@ -400,22 +565,72 @@ class ProductsView(ctk.CTkFrame):
             mode
         )
 
+        all_products = ProductService.search_edit("", "Todos")
+        self.stock_summary.configure(
+            text=self.build_product_summary(all_products)
+        )
+
         self.stock_list.configure(state="normal")
         self.stock_list.delete("1.0","end")
+        self.stock_list._textbox.tag_delete("low")
+        self.stock_list._textbox.tag_delete("critical")
+
+        self.stock_list._textbox.tag_config(
+            "low",
+            foreground="#FFD700"
+        )
+
+        self.stock_list._textbox.tag_config(
+            "critical",
+            foreground="#FF4D4D"
+        )
+
+        line_number = 1
+
         for r in rows:
-            status = "SIN STOCK" if r["stock"] <= 0 else ("BAJO" if r["stock"] <= r["stock_minimo"] else "NORMAL")
+
+            if r["stock"] <= 0:
+                status = "SIN STOCK"
+                tag = "critical"
+
+            elif r["stock"] <= r["stock_minimo"]:
+                status = "BAJO"
+                tag = "low"
+
+            else:
+                status = "NORMAL"
+                tag = None
+
+            line = (
+                f"ID {r['id']} | {status} | "
+                f"{r['nombre']} | {r['unidad']} | "
+                f"Stock {self.format_stock_quantity(r['stock'])} | "
+                f"Mín {self.format_stock_quantity(r['stock_minimo'])} | "
+                f"Cód {r['codigo'] or '-'} | "
+                f"CB {r['codigo_barras'] or '-'}\n"
+            )
+
             self.stock_list.insert(
                 "end",
-                f"ID {r['id']} | {status} | {r['nombre']} | {r['unidad']} | "
-                f"Stock {r['stock']:.3f} | Mín {r['stock_minimo']:.3f} | "
-                f"Cód {r['codigo'] or '-'} | CB {r['codigo_barras'] or '-'}\n"
+                line
             )
+
+            if tag:
+
+                self.stock_list._textbox.tag_add(
+                    tag,
+                    f"{line_number}.0",
+                    f"{line_number}.end"
+                )
+
+            line_number += 1
+
         self.stock_list.configure(state="disabled")
 
     def select_stock_line(self, event):
         idx = self.stock_list.index(f"@{event.x},{event.y} linestart")
         line = self.stock_list.get(idx, f"{idx} lineend")
-        self.stock_list.tag_remove("selected", "1.0", "end")
+        self.stock_list._textbox.tag_remove("selected", "1.0", "end")
         if line.startswith("ID "):
             try:
                 self.selected_stock_id = int(line.split("|")[0].replace("ID","").strip())
@@ -423,15 +638,40 @@ class ProductsView(ctk.CTkFrame):
                 self.selected_stock_id = None
         if self.selected_stock_id:
             line_no = int(float(idx))
-            self.stock_list.tag_add("selected", f"{line_no}.0", f"{line_no}.end")
-            self.stock_list.tag_config("selected", background="#3b4a5a")
+            self.stock_list._textbox.tag_add("selected", f"{line_no}.0", f"{line_no}.end")
+            self.stock_list._textbox.tag_configure("selected", background="#3b4a5a")
             r = ProductService.get_stock_product(
                 self.selected_stock_id
             )
             if r:
-                self.stock_status.configure(text=f"{r['nombre']} | {r['stock']:.3f} {r['unidad']}")
+                self.stock_status.configure(
+                    text=(
+                        f"{r['nombre']} | "
+                        f"{self.format_stock_quantity(r['stock'])} {r['unidad']}"
+                    )
+                )
+    def can_edit_stock(self):
+
+        if self.user.get("rol") == "dueno":
+            return True
+
+        return bool(
+            self.user.get(
+                "permisos",
+                {}
+            ).get(
+                "puede_editar_stock",
+                0
+            )
+        )
 
     def adjust_stock(self, mode):
+        if not self.can_edit_stock():
+            messagebox.showerror(
+                "Sin permiso",
+                "No tenés permiso para modificar stock."
+            )
+            return
         if not self.selected_stock_id:
             messagebox.showwarning("Seleccionar", "Seleccioná un producto.")
             return
@@ -520,7 +760,6 @@ class ProductsView(ctk.CTkFrame):
             e.pack(fill="x")
             return e
 
-        self.edit_code = efield("Código interno","Ej. 0022")
         self.edit_bar = efield("Código de barras","Escanear o escribir")
         self.edit_name = efield("Nombre","Nombre del producto")
 
@@ -529,9 +768,41 @@ class ProductsView(ctk.CTkFrame):
         self.edit_unit = ctk.CTkOptionMenu(edit_form,values=units or ["unidad"])
         self.edit_unit.pack(fill="x")
 
-        self.edit_buy = efield("Precio de compra","Ej. 1000,00")
-        self.edit_sell = efield("Precio de venta","Ej. 1800,00")
-        self.edit_min = efield("Stock mínimo","Ej. 5")
+        self.edit_buy = efield(
+            "Precio COSTO",
+            "Ej. 1000,00"
+        )
+
+        self.edit_profit = efield(
+            "Ganancia %",
+            "Ej. 80"
+        )
+
+        self.edit_sell = efield(
+            "Precio PUBLICO",
+            "Ej. 1800,00"
+        )
+        
+        self.edit_sell.bind(
+            "<KeyRelease>",
+            self.update_edit_profit_percentage
+        )
+
+        self.edit_buy.bind(
+            "<KeyRelease>",
+            self.update_edit_suggested_public_price
+        )
+
+        self.edit_profit.bind(
+            "<KeyRelease>",
+            self.update_edit_suggested_public_price
+        )
+
+        self.edit_min = efield(
+            "Stock mínimo",
+            "Ej. 5"
+        )
+        
 
         ctk.CTkLabel(edit_form,text="Notas").pack(anchor="w",pady=(7,3))
         self.edit_notes = ctk.CTkTextbox(edit_form,height=90)
@@ -544,6 +815,70 @@ class ProductsView(ctk.CTkFrame):
         ctk.CTkButton(btns,text="Reactivar",command=lambda:self.set_active(True)).pack(side="left",padx=6)
 
         return frame
+    
+    def update_edit_suggested_public_price(self, event=None):
+        cost_text = (
+            self.edit_buy.get()
+            .strip()
+            .replace(",", ".")
+        )
+
+        profit_text = (
+            self.edit_profit.get()
+            .strip()
+            .replace(",", ".")
+        )
+
+        if not cost_text or not profit_text:
+            return
+
+        try:
+            cost = float(cost_text)
+            profit = float(profit_text)
+
+            suggested = ProductService.calculate_public_price(
+                cost,
+                profit
+            )
+
+        except (ValueError, TypeError):
+            return
+
+        self.edit_sell.delete(0, "end")
+        self.edit_sell.insert(
+            0,
+            f"{suggested:.2f}".replace(".", ",")
+        )
+        
+    def update_edit_profit_percentage(self, event=None):
+        cost_text = (
+            self.edit_buy.get()
+            .strip()
+            .replace(",", ".")
+        )
+
+        sell_text = (
+            self.edit_sell.get()
+            .strip()
+            .replace(",", ".")
+        )
+
+        if not cost_text or not sell_text:
+            return
+
+        try:
+            profit = ProductService.calculate_profit_percentage(
+                float(cost_text),
+                float(sell_text)
+            )
+        except (ValueError, TypeError):
+            return
+
+        self.edit_profit.delete(0, "end")
+        self.edit_profit.insert(
+            0,
+            f"{profit:.2f}".rstrip("0").rstrip(".")
+        )
 
     def refresh_edit(self):
 
@@ -563,6 +898,7 @@ class ProductsView(ctk.CTkFrame):
             q,
             mode
         )
+        rows = self.sort_products_by_id_desc(rows)
 
         self.edit_list.configure(state="normal")
         self.edit_list.delete("1.0", "end")
@@ -575,8 +911,9 @@ class ProductsView(ctk.CTkFrame):
                 f"{'ACTIVO' if r['activo'] else 'INACTIVO'} | "
                 f"{r['nombre']} | "
                 f"{r['unidad']} | "
-                f"$ {r['precio_venta']:.2f} | "
-                f"Stock {r['stock']:.3f} | "
+                f"{format_money(r['precio_venta'])} | "
+                f"Actualizado {self.format_price_updated_at(r['precio_actualizado_en'])} | "
+                f"Stock {self.format_stock_quantity(r['stock'])} | "
                 f"Cód {r['codigo'] or '-'} | "
                 f"CB {r['codigo_barras'] or '-'}\n"
             )
@@ -608,7 +945,6 @@ class ProductsView(ctk.CTkFrame):
             return
 
         for e,v in [
-            (self.edit_code,r["codigo"] or ""),
             (self.edit_bar,r["codigo_barras"] or ""),
             (self.edit_name,r["nombre"] or ""),
             (self.edit_buy,str(r["precio_compra"])),
@@ -618,55 +954,98 @@ class ProductsView(ctk.CTkFrame):
             e.delete(0,"end")
             e.insert(0,v)
         self.edit_unit.set(r["unidad"])
-        self.edit_notes.delete("1.0","end")
-        self.edit_notes.insert("1.0",r["notas"] or "")
+
+        self.edit_profit.delete(0, "end")
+        self.update_edit_profit_percentage()
+
+        self.edit_notes.delete("1.0", "end")
+        self.edit_notes.insert(
+            "1.0",
+            r["notas"] or ""
+        )
+
+    def clear_edit_form(self):
+        self.selected_edit_id = None
+
+        for entry in [
+            self.edit_bar,
+            self.edit_name,
+            self.edit_buy,
+            self.edit_profit,
+            self.edit_sell,
+            self.edit_min,
+        ]:
+            entry.delete(0, "end")
+
+        self.edit_notes.delete("1.0", "end")
+
+        if hasattr(self, "edit_unit"):
+            units = ProductService.get_units()
+            if units:
+                self.edit_unit.set(units[0])
+
+        self.edit_list.tag_remove("selected", "1.0", "end")
+
+        self.edit_search.focus_set()
 
     def save_edit(self):
-        if not self.selected_edit_id:
-            messagebox.showwarning("Seleccionar","Seleccioná un producto.")
+        if not self.can_edit_products():
+            messagebox.showerror(
+                "Sin permiso",
+                "No tenés permiso para modificar productos."
+            )
             return
 
-        code = self.edit_code.get().strip() or None
+        if not self.selected_edit_id:
+            messagebox.showwarning(
+                "Seleccionar",
+                "Seleccioná un producto."
+            )
+            return
+
+        code = None
         barcode = self.edit_bar.get().strip() or None
         name = self.edit_name.get().strip()
 
         if not name:
-            messagebox.showwarning("Nombre","El nombre no puede estar vacío.")
+            messagebox.showwarning(
+                "Nombre",
+                "El nombre no puede estar vacío."
+            )
             return
 
         if code:
-
             r = ProductService.is_duplicate_code(
                 code,
                 self.selected_edit_id
             )
 
             if r:
-
                 messagebox.showerror(
                     "Duplicado",
                     f"El código ya pertenece a {r['nombre']}."
                 )
-
                 return
 
         if barcode:
-
             r = ProductService.is_duplicate_barcode(
                 barcode,
                 self.selected_edit_id
             )
 
             if r:
-
                 messagebox.showerror(
                     "Duplicado",
                     f"El código de barras ya pertenece a {r['nombre']}."
                 )
-
                 return
 
+        old_product = ProductService.get_edit_product(
+            self.selected_edit_id
+        )
+
         ProductService.update_product(
+            self.user,
             self.selected_edit_id,
             {
                 "codigo": code,
@@ -695,9 +1074,38 @@ class ProductsView(ctk.CTkFrame):
             "Productos",
             name
         )
+        if (
+            old_product
+            and float(old_product["precio_venta"])
+            != float(self.num(self.edit_sell))
+        ):
+            AuditService.log(
+                self.user,
+                "CAMBIO_PRECIO_PRODUCTO",
+                "Productos",
+                (
+                    f"{name} | "
+                    f"Anterior={old_product['precio_venta']} | "
+                    f"Nuevo={self.num(self.edit_sell)}"
+                )
+            )
+
         self.refresh_edit()
 
+        self.clear_edit_form()
+
+        messagebox.showinfo(
+            "Producto actualizado",
+            f"Los cambios de '{name}' fueron guardados correctamente."
+        )
+        
     def set_active(self, active):
+        if not self.can_edit_products():
+            messagebox.showerror(
+                "Sin permiso",
+                "No tenés permiso para activar o desactivar productos."
+            )
+            return
         if not self.selected_edit_id:
             messagebox.showwarning("Seleccionar","Seleccioná un producto.")
             return
@@ -707,6 +1115,7 @@ class ProductsView(ctk.CTkFrame):
         )
 
         ProductService.set_active(
+            self.user,
             self.selected_edit_id,
             active
         )
@@ -718,4 +1127,3 @@ class ProductsView(ctk.CTkFrame):
             r["nombre"] if r else str(self.selected_edit_id)
         )
         self.refresh_edit()
-
